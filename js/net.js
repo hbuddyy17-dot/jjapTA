@@ -48,7 +48,7 @@ function netBody(o, c) {
   if (o.body === c && o.p) return;
   if (o.p) sc.remove(o.p.g);
   const L = CHARS[c] || CHARS[0];
-  o.p = person({ shirt: L.shirt, skin: L.skin, hair: L.hair, pants: L.pants, long: L.long }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
+  o.p = person({ shirt: parseInt(o.col.slice(1), 16), skin: L.skin, hair: L.hair, pants: L.pants, long: L.long }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
 }
 function netVeh(o, type) {
   if (!VEH[type] || type === 'bus' || type === 'police') return null;

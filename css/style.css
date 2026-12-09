@@ -31,7 +31,6 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #topb{position:fixed;right:calc(12px + var(--sr));top:calc(166px + var(--st));display:flex;gap:6px}
 .ab{position:fixed;border:2px solid var(--line);color:#fff;background:rgba(14,18,30,.82);font:700 13px 'Noto Sans KR',sans-serif;touch-action:none}
 .ab.sm{position:static;width:52px;height:44px;border-radius:14px;font-size:12px}
-#sw:disabled{opacity:.4}
 #spd{left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sbm));display:flex;gap:10px;align-items:center}
 #kmh{font-size:30px;font-weight:700;line-height:1}#kmh.o{color:var(--bad)}
 #lim{width:38px;height:38px;border-radius:50%;background:#fff;border:5px solid #d6291d;color:#161c30;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:14px}

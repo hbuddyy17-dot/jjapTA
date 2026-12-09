@@ -39,7 +39,6 @@ function dot(g, x, z, r, col, ring) { g.fillStyle = col; g.beginPath(); g.arc(x,
 function drawBlips(g, s) {
   // 임무 의뢰인
   if (!MS.cur) for (const m of MISSIONS) if (misAvail(m)) { const n = NPC[m.giver]; dot(g, n.x, n.z, 7 * s, '#ffa020', 1); }
-  const o = chars[1 - pl.idx], oo = o.mode === 'drive' ? o.veh : o; dot(g, oo.x, oo.z, 6 * s, '#6ec1ff', 1);
   if (G.flags.delivery && !JOB.s) dot(g, NPC.owner.x, NPC.owner.z, 4 * s, '#c8321f');
   for (const v of AIV) if (v.ai.cop && (v.ai.chase || Math.hypot(v.x - pl.x, v.z - pl.z) < 120)) dot(g, v.x, v.z, (v.ai.chase ? 6 : 4) * s, v.ai.chase && Math.floor(G.tt * 4) % 2 ? '#ff3b30' : '#4aa3ff');
   if (BUS) dot(g, BUS.x, BUS.z, 4 * s, '#2f9e5b');
@@ -82,7 +81,7 @@ function updateHUD(dt) {
   for (; gi < 3; gi++) giverBeacs[gi].visible = false;
   // 액션 버튼
   const ab = $('#act'); let tx = '-', off = 1;
-  if (G.started && !dlg && !SW.on) {
+  if (G.started && !dlg) {
     if (pl.mode === 'drive') { tx = '내리기'; off = Math.abs(pl.veh.v) > 2; }
     else if (pl.mode === 'bus') { tx = '버스 내리기'; off = !(BUS.ai.wait > 0); }
     else { const b = near(); tx = b ? b.l : '-'; off = !b; }
@@ -113,7 +112,6 @@ function updateHUD(dt) {
   // 위치·시간·날씨
   const d = DIST[distKey(blockOf(cur().x), blockOf(cur().z))];
   $('#loc').textContent = (cur().z > 192 ? '항구 해변' : d.name) + ' · ' + clockStr() + (G.rain > .3 ? ' · 비' : '');
-  $('#sw').disabled = !canSwitch();
   $('#ph').textContent = G.unread ? '폰 ' + G.unread : '폰';
 }
 const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };

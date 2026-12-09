@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko"><head><meta charset="utf-8">
 <title>클린 시티</title>
-<meta name="claude:search" content="클린 시티는 법규를 지킬수록 보상받는 3D 오픈월드 코미디 게임 프로토타입이다. 남매 두 주인공을 전환하며 걷고 운전하고, 치킨 배달·택시·주차 시험 같은 일감과 1막 스토리 임무를 진행한다. 목격자가 있을 때만 단속되는 경찰 추격, 시민톡 폰 앱, 라디오 3채널, 낮밤과 비가 있는 다섯 구역의 도시. 합법 버전 오픈월드 운전 게임.">
+<meta name="claude:search" content="클린 시티는 법규를 지킬수록 보상받는 3D 오픈월드 코미디 게임 프로토타입이다. 주인공 한 명으로 걷고 운전하고, 치킨 배달·택시·주차 시험 같은 일감과 1막 스토리 임무를 진행한다. 목격자가 있을 때만 단속되는 경찰 추격, 시민톡 폰 앱, 라디오 3채널, 낮밤과 비가 있는 다섯 구역의 도시. 합법 버전 오픈월드 운전 게임.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -18,7 +18,7 @@
 <div class="p" id="mis"><b id="m1"></b><div id="m2"></div></div>
 <div id="mmw"><canvas id="mm" width="240" height="240"></canvas></div>
 <div id="loc"></div>
-<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="sw" aria-label="캐릭터 전환">전환</button><button class="ab sm" id="chatb" aria-label="한마디 하기" hidden>💬</button></div>
+<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="chatb" aria-label="한마디 하기" hidden>💬</button></div>
 <div class="p" id="spd"><div><span id="kmh">0</span> <small>km/h</small></div><div id="lim">50</div><div id="fe"></div></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="sub" aria-live="polite"></div>
@@ -48,12 +48,11 @@
   <h1>클린 시티</h1>
   <p class="tag">착하게 살면 돈이 되는 도시</p>
   <div id="ovinfo"><p>걷고, 운전하고, 배달하고, 신호를 지키세요. 목격자가 있으면 단속, 경찰이 보면 칭찬 스티커.</p>
-  <p class="keys">스틱 = 이동 · 화면 드래그 = 시점 · 노란 버튼 = 상호작용<br>키보드: WASD 이동, E 상호작용, Shift 달리기, 스페이스 점프/브레이크, Tab 전환, P 폰, R 라디오</p></div>
+  <p class="keys">스틱 = 이동 · 화면 드래그 = 시점 · 노란 버튼 = 상호작용<br>키보드: WASD 이동, E 상호작용, Shift 달리기, 스페이스 점프/브레이크, P 폰, R 라디오</p></div>
   <div id="ovb"><button id="go">새로 시작</button><button id="cont" class="ghost" hidden>이어하기</button></div>
   <form id="names" hidden>
-    <p>두 주인공의 이름을 정해 주세요 (최대 8글자)</p>
-    <label class="nm"><span id="nl0"></span><input id="n0" maxlength="8" autocomplete="off" enterkeyhint="next"></label>
-    <label class="nm"><span id="nl1"></span><input id="n1" maxlength="8" autocomplete="off" enterkeyhint="go"></label>
+    <p>주인공의 이름을 정해 주세요 (최대 8글자)</p>
+    <label class="nm"><span id="nl0"></span><input id="n0" maxlength="8" autocomplete="off" enterkeyhint="go"></label>
     <div id="ovb2"><button type="submit" id="nGo">이 이름으로 시작</button><button type="button" id="nback" class="ghost">뒤로</button></div>
   </form>
   <p id="ovmsg"></p>

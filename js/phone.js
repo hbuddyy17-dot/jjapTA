@@ -7,7 +7,7 @@ const APPS = [
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let papp = null;
 function openPhone(app) {
-  if (dlg || SW.on) return;
+  if (dlg) return;
   $('#phone').hidden = false; G.paused = true; showApp(app || null);
 }
 function closePhone() { $('#phone').hidden = true; G.paused = false; papp = null; }
@@ -29,7 +29,7 @@ function appTalk(b) {
     : '<p>아직 조용하네요. 도시에서 뭔가 하면 시민들이 바로 떠들기 시작해요.</p>';
 }
 function appMap(b) {
-  b.innerHTML = '<canvas id="bigmap" width="600" height="600"></canvas><p style="font-size:13px;color:#4b5060">지도를 눌러 목적지를 찍으면 미니맵에 길 안내가 떠요. 노랑 = 임무 · 초록 = 승객/일감 · 하늘 = ' + esc(chars[1 - pl.idx].cfg.name) + '</p><button class="pbtn" id="wpclr">목적지 지우기</button>';
+  b.innerHTML = '<canvas id="bigmap" width="600" height="600"></canvas><p style="font-size:13px;color:#4b5060">지도를 눌러 목적지를 찍으면 미니맵에 길 안내가 떠요. 노랑 = 임무 · 초록 = 승객/일감</p><button class="pbtn" id="wpclr">목적지 지우기</button>';
   const c = $('#bigmap'); drawBigMap(c);
   c.onpointerdown = e => { const r = c.getBoundingClientRect(), x = -((e.clientX - r.left) / r.width - .5) * 420, z = -((e.clientY - r.top) / r.height - .5) * 420; G.wp = { x, z }; drawBigMap(c); toast('목적지 설정!'); };
   $('#wpclr').onclick = () => { G.wp = null; drawBigMap(c); };
@@ -56,7 +56,7 @@ function appJobs(b) {
   b.querySelectorAll('[data-j]').forEach(e => e.onclick = rows[+e.dataset.j][2][1]);
 }
 function appPpl(b) {
-  const P2 = [['sib', chars[1 - pl.idx].cfg.name, '남매 · ' + chars[1 - pl.idx].cfg.role, null], ['tak', '탁 박사', '괴짜 정비사 · 정비소', 'tak'], ['sera', '윤세라', '전직 레이서 · 언덕 전망대', 'sera'], ['nat', '나특종', '열혈 기자 · 시청 앞', 'nat']];
+  const P2 = [['tak', '탁 박사', '괴짜 정비사 · 정비소', 'tak'], ['sera', '윤세라', '전직 레이서 · 언덕 전망대', 'sera'], ['nat', '나특종', '열혈 기자 · 시청 앞', 'nat']];
   b.innerHTML = P2.map(p => `<div class="row"><h4>${esc(p[1])}</h4><p>${esc(p[2])}</p><div class="meter"><i style="width:${G.rel[p[0]]}%"></i></div><p style="font-size:12px">친밀도 ${Math.round(G.rel[p[0]])} · 함께 시간을 보내면 올라요 (선택 요소)</p>${p[3] ? `<button data-c="${p[3]}">만나러 가기</button>` : ''}</div>`).join('');
   b.querySelectorAll('[data-c]').forEach(e => e.onclick = () => { const n = NPC[e.dataset.c]; G.wp = { x: n.x, z: n.z }; closePhone(); toast(n.name + ' 위치 표시'); });
 }
@@ -71,7 +71,7 @@ function appMe(b) {
 function appSet(b) {
   const seg = (key, opts) => `<div class="seg">${opts.map(o => `<button data-k="${key}" data-v="${o[0]}" aria-pressed="${String(curSet(key)) === String(o[0])}">${o[1]}</button>`).join('')}</div>`;
   b.innerHTML = `<div class="row"><h4>주인공 이름</h4><p>최대 8글자 · 대사 속 이름과 조사도 함께 바뀌어요</p>
-  ${CHARS.map((c, i) => `<label class="nm">${esc(c.role)}<input id="pn${i}" maxlength="8" autocomplete="off" value="${esc(c.name)}"></label>`).join('')}<button id="nmsave">이름 저장</button></div>
+  <label class="nm">${esc(CHARS[0].role)}<input id="pn0" maxlength="8" autocomplete="off" value="${esc(CHARS[0].name)}"></label><button id="nmsave">이름 저장</button></div>
   <div class="row"><h4>난이도</h4><p>범칙금·제한시간·운영비가 달라져요</p>${seg('diff', Object.keys(DIFF).map(k => [k, DIFF[k].name]))}</div>
   <div class="row"><h4>자막 크기</h4>${seg('sb', [[.9, '작게'], [1, '보통'], [1.25, '크게'], [1.5, '아주 크게']])}</div>
   <div class="row"><h4>소리</h4>${seg('vol', [[0, '끔'], [.4, '작게'], [.8, '보통'], [1, '크게']])}</div>
@@ -79,7 +79,7 @@ function appSet(b) {
   <div class="row"><h4>저장</h4><p>정비소에서 자거나 임무를 마치면 자동 저장돼요.</p><button id="svnow">지금 저장</button> <button id="rst" class="alt">처음부터 다시 (저장 삭제)</button></div>`;
   b.querySelectorAll('[data-k]').forEach(e => e.onclick = () => { applySet(e.dataset.k, e.dataset.v); appSet(b); });
   $('#svnow').onclick = () => { saveGame(); toast('저장했어요', 'ok'); };
-  $('#nmsave').onclick = () => { applyNames($('#pn0').value, $('#pn1').value); saveGame(); toast('이름을 바꿨어요: {A} · {B}', 'ok'); appSet(b); };
+  $('#nmsave').onclick = () => { applyNames($('#pn0').value); saveGame(); toast('이름을 바꿨어요: {A}', 'ok'); appSet(b); };
   $('#rst').onclick = () => { $('#rst').textContent = '정말요? 한 번 더 누르면 삭제'; $('#rst').onclick = () => { try { localStorage.removeItem(CFG.saveKey); } catch (e) {} location.reload(); }; };
 }
 function curSet(k) { return k === 'diff' ? G.diff : G.set[k]; }

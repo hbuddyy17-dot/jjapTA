@@ -58,7 +58,7 @@ function copDrive(vh, tx, tz, vt, dt) {
   if (Math.abs(vh.v) < .8 && th) { A.stk = (A.stk || 0) + dt; if (A.stk > 1.2) { A.rev = 1.1; A.stk = 0; } } else A.stk = 0;
   vstep(vh, th, br, si, dt);
   for (const o of AIV) if (o !== vh && !o.ai.chase) vvCollide(vh, o);
-  vvCollide(vh, chars[0].veh); vvCollide(vh, chars[1].veh);
+  chars.forEach(c => vvCollide(vh, c.veh));
   vdraw(vh, dt);
 }
 // 도로망을 따라 목표로 가는 다음 지점

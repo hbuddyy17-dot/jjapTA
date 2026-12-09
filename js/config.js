@@ -19,12 +19,10 @@ const DIFF = {
   hard:   { name: '어려움', fine: 1.5, time: .85, rent: 1.5 },
 };
 
-// 두 주인공 (자리표시 설정 — 이름·역할은 자유롭게 바꾸세요)
+// 주인공 (자리표시 설정 — 이름·역할은 자유롭게 바꾸세요)
 const CHARS = [
-  { id: 'doyun', name: '도윤', role: '정비소를 물려받은 오빠', shirt: 0x2e7bd6, skin: 0xf0c8a0, hair: 0x1d1a18, pants: 0x2b3a67,
+  { id: 'doyun', name: '도윤', role: '정비소를 물려받은 청년', shirt: 0x2e7bd6, skin: 0xf0c8a0, hair: 0x1d1a18, pants: 0x2b3a67,
     wt: 72, mu: 10, veh: 'compact', start: { x: 28.8, z: -94, h: 0 }, vpos: { x: 33.5, z: -96, h: 0 } },
-  { id: 'harin', name: '하린', role: '배달 경력 5년 동생', shirt: 0xe0457b, skin: 0xf0c8a0, hair: 0x3a2418, pants: 0x30343d,
-    wt: 54, mu: 25, veh: 'scooter', long: true, start: { x: -45.2, z: -150, h: 0 }, vpos: { x: -40.5, z: -147, h: 0 } },
 ];
 
 // 탈것 성능 (차마다 개성과 약점)

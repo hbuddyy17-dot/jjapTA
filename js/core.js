@@ -30,7 +30,7 @@ const G = {
   money: CFG.startMoney, trust: 30, debt: CFG.debt, diff: 'normal', ci: 0,
   done: {}, flags: {}, cats: {}, photos: {}, stickers: 0, lastRent: 0,
   prof: { obey: 0, seen: 0, unseen: 0, flee: 0, help: 0, honest: 0, sly: 0, del: 0, taxi: 0, pulled: 0 },
-  rel: { tak: 10, sera: 0, nat: 0, sib: 30 }, relDay: {},
+  rel: { tak: 10, sera: 0, nat: 0 }, relDay: {},
   feed: [], unread: 0, wx: 'clear', wxNext: 180, rain: 0, flagged: {},
   set: { sb: 1, vol: .8, q: 1, radio: 0 },
 };
@@ -43,17 +43,17 @@ const ls = (ax, t) => { const a = ax === 'x' ? t % 20 : (t + 10) % 20; return a 
 const LC = { g: 0x35e06a, y: 0xffc21a, r: 0xff3b30 };
 
 // ===== 주인공 이름 (커스텀) =====
-// 대사 속 {A}·{B}는 두 주인공 이름으로 바뀜. {A:이가} {B:와과} {A:아야} {B:이} {B:으로} {A:은는} {A:을를} 처럼 조사도 받침에 맞게 붙음
-const NAME_DEFAULT = CHARS.map(c => c.name);
+// 대사 속 {A}는 주인공 이름으로 바뀜. {A:이가} {A:와과} {A:아야} {A:이} {A:으로} {A:은는} {A:을를} 처럼 조사도 받침에 맞게 붙음
+const NAME_DEFAULT = [CHARS[0].name];
 const cleanName = (s, i) => (String(s || '').replace(/[\u0000-\u001f<>{}&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8)) || NAME_DEFAULT[i];
-function applyNames(a, b) { [a, b].forEach((n, i) => CHARS[i].name = cleanName(n, i)); }
+function applyNames(a) { CHARS[0].name = cleanName(a, 0); }
 function jong(n) { const c = n.charCodeAt(n.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; }
 function josa(n, j) {
   const b = jong(n) > 0, rieul = jong(n) === 8;
   const T2 = { '이가': ['이', '가'], '은는': ['은', '는'], '을를': ['을', '를'], '와과': ['과', '와'], '아야': ['아', '야'], '이': ['이', ''], '으로': [rieul ? '로' : '으로', '로'] };
   return T2[j] ? n + T2[j][b ? 0 : 1] : n + j;
 }
-const fmt = t => String(t).replace(/\{([AB])(?::([^}]+))?\}/g, (m, w, j) => { const n = CHARS[w === 'A' ? 0 : 1].name; return j ? josa(n, j) : n; });
+const fmt = t => String(t).replace(/\{A(?::([^}]+))?\}/g, (m, j) => { const n = CHARS[0].name; return j ? josa(n, j) : n; });
 
 // 알림들
 function toast(m, c) {

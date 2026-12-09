@@ -1,5 +1,5 @@
 'use strict';
-// player.js — 두 주인공(전환), 걷기·달리기·점프·수영, 탑승, 대화창, 상호작용, 카메라
+// player.js — 주인공, 걷기·달리기·점프·수영, 탑승, 대화창, 상호작용, 카메라
 const chars = CHARS.map((c, i) => {
   const p = person({ shirt: c.shirt, skin: c.skin, hair: c.hair, pants: c.pants, long: c.long }); sc.add(p.g);
   const veh = makeVeh(c.veh, c.vpos.x, c.vpos.z, c.vpos.h); veh.owner = i;
@@ -33,9 +33,6 @@ function near() {
   let b = null, bd = 1e9;
   const t = (x, z, r, l, f) => { const d = Math.hypot(x - pl.x, z - pl.z); if (d < r && d < bd) { bd = d; b = { l, f }; } };
   t(pl.veh.x, pl.veh.z, pl.veh.type === 'scooter' ? 3 : 4.5, pl.veh.type === 'scooter' ? '스쿠터 타기' : '차 타기', enter);
-  const other = chars[1 - pl.idx];
-  if (other.mode === 'walk') t(other.x, other.z, 3, josa(other.cfg.name, '와과') + ' 시간 보내기', hangOut);
-  t(other.veh.x, other.veh.z, 3.5, other.cfg.name + '의 탈것', () => toast(other.cfg.name + ': 내 거 타지 마! (남의 탈것은 안 타요)'));
   npcs.forEach(n => n.g.visible && n.talk && t(n.x, n.z, 3.3, n.lb || '대화하기', () => n.talk(n)));
   IA.forEach(i => i.on !== false && (!i.cond || i.cond()) && t(i.x, i.z, i.r || 3.2, typeof i.l === 'function' ? i.l() : i.l, i.f));
   for (const v of AIV) if (v.v < .5 && !v.ai.chase && v.type !== 'bus') t(v.x, v.z, 3.2, '차 빌려달라고 하기', () => { bubble(v, pick(['뭐요? 이건 제 차예요.', '…경찰 부를까요?', '렌터카는 항구 쪽에… 없어요.', '꿈 깨세요~'])); addT(-.2); });
@@ -60,37 +57,9 @@ function leaveBus() {
   pl.mode = 'walk'; const r = rightOf(BUS.ai.d); pl.x = BUS.x + r[0] * 4; pl.z = BUS.z + r[1] * 4; pl.g.visible = true; document.body.className = 'wlk'; pl.on = false;
   toast('하차! 안녕히 가세요~');
 }
-// 남매 시간 보내기 (선택 관계 요소)
-function hangOut() {
-  const o = chars[1 - pl.idx];
-  say(o.cfg.name, pick(['오빠/동생 노릇 좀 해 봐.', '뭐 해? 심심하면 같이 놀든가.', '정비소 빚은 언제 갚을 거야?']), [
-    ['치킨 같이 먹기 (₩18,000)', () => { if (G.money < 18000) return toast('돈이 부족해요', 'bad'); pay(-18000); chars.forEach(c => { c.full = Math.min(100, c.full + 50); c.wt += .2; }); relUp('sib', 8, '남매 우애'); }],
-    ['같이 산책하기', () => { chars.forEach(c => { c.wt = Math.max(45, c.wt - .1); c.fat = Math.max(0, c.fat - 5); }); relUp('sib', 5, '남매 우애'); }],
-    ['수다 떨기', () => relUp('sib', 3, '남매 우애')], ['나중에']]);
-}
 function relUp(k, n, label) {
   const key = k + day(); if (G.relDay[key]) return toast('오늘은 이미 충분히 함께했어요');
   G.relDay[key] = 1; G.rel[k] = Math.min(100, G.rel[k] + n); toast(label + ' +' + n, 'ok');
-}
-
-// ===== 캐릭터 전환 (하늘로 올라갔다 내려오는 카메라) =====
-const SW = { on: false, t: 0, a: null, b: null };
-function canSwitch() { const inSw = MS.cur && MS.cur.st && MS.cur.st.sw; return (G.flags.sw || inSw) && !SW.on && pl.mode !== 'bus' && !PUR.lv && !dlg && (!MS.cur || inSw || MS.cur.m.free); }
-function doSwitch() {
-  if (!canSwitch()) { if (PUR.lv) toast('단속 중에는 전환할 수 없어요', 'bad'); else if (!G.flags.sw) toast('아직 전환할 수 없어요 (1막 진행 후 해금)'); return; }
-  const from = cur(), to = chars[1 - pl.idx];
-  if (pl.mode === 'drive') { pl.veh.v = 0; pl.veh.br = 1; }
-  SW.on = true; SW.t = 0; SW.a = { x: from.x, z: from.z }; const tg = to.mode === 'drive' ? to.veh : to; SW.b = { x: tg.x, z: tg.z };
-  gas = brk = 0; sx = sy = 0;
-  pl = to; G.ci = pl.idx; document.body.className = pl.mode === 'drive' ? 'drv' : 'wlk';
-  banner(pl.cfg.name, pl.cfg.role, '', 2);
-}
-function switchCam(dt) {
-  SW.t += dt; const t = SW.t, A = SW.a, B = SW.b, top = 120;
-  if (t < .7) { const k = t / .7; cam.position.set(A.x, lerp(cam.position.y, top, k * k), A.z - 2); cam.lookAt(A.x, 0, A.z); }
-  else if (t < 1.5) { const k = (t - .7) / .8, e = k * k * (3 - 2 * k); cam.position.set(lerp(A.x, B.x, e), top, lerp(A.z, B.z, e) - 2); cam.lookAt(cam.position.x, 0, cam.position.z + 2); }
-  else if (t < 2.2) { const k = (t - 1.5) / .7; cam.position.set(B.x, lerp(top, 6, k * (2 - k)), B.z - 2 - k * 4); cam.lookAt(B.x, 1, B.z); }
-  else { SW.on = false; }
 }
 
 // ===== 걷기 =====
@@ -102,7 +71,7 @@ function walkStep(dt, c, active) {
   const k = (a, b) => K[a] || K[b] ? 1 : 0;
   let ix = sx + k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), iy = sy + k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');
   const q = Math.hypot(ix, iy); if (q > 1) { ix /= q; iy /= q; }
-  if (dlg || c.lock > 0 || SW.on) { ix = iy = 0; if (c.lock > 0) c.lock -= dt; }
+  if (dlg || c.lock > 0) { ix = iy = 0; if (c.lock > 0) c.lock -= dt; }
   const l = Math.hypot(ix, iy), swim = c.z > 206.5 && !onPier(c.x, c.z);
   const heavy = c.wt > 80 ? .85 : 1, mus = 1 + c.mu * .003, tired = c.fat > 85 ? .8 : 1;
   const run = (runB || K.ShiftLeft || K.ShiftRight) && c.en > 1 && l > .3;
@@ -149,7 +118,7 @@ function bodyTick(dt) {
 // ===== 운전 =====
 let wrongT = 0;
 function driveStep(dt) {
-  const vh = pl.veh, ctl = !dlg && !SW.on && !G.paused;
+  const vh = pl.veh, ctl = !dlg && !G.paused;
   if (!ctl) { vh.v = vh.v > 0 ? Math.max(0, vh.v - 18 * dt) : Math.min(0, vh.v + 18 * dt); vstep(vh, 0, 0, 0, dt); vh.br = 1; return; }
   const th0 = ctl ? Math.max(gas, K.ArrowUp || K.KeyW ? 1 : 0) : 0, br = ctl ? Math.max(brk, K.ArrowDown || K.KeyS || K.Space ? 1 : 0) : 1;
   let th = th0; if (auto && !br && vh.v < 12.5) th = 1;
@@ -160,7 +129,6 @@ function driveStep(dt) {
   if (hitV > 3) crash(hitV, null);
   // 시민 차량·경찰차와 충돌
   for (const o of AIV) { const rel = vvCollide(vh, o); if (rel > 3) crash(rel, o); }
-  const other = chars[1 - pl.idx].veh; vvCollide(vh, other);
   if ((v0 - vh.v) / dt > 11 && v0 > 6) TAXI.hard++;
   // 바다에 빠짐
   if (vh.z > 207 && !onPier(vh.x, vh.z)) sinkVeh(vh);
@@ -185,7 +153,6 @@ function sinkVeh(vh) {
 // ===== 카메라 =====
 let camY = 0;
 function camStep(dt) {
-  if (SW.on) return switchCam(dt);
   const dr = pl.mode !== 'walk', o = cur();
   const cy = pl.mode === 'drive' ? pl.veh.ch : pl.mode === 'bus' ? BUS.h + camY : pl.ch;
   const big = pl.mode === 'bus' ? 2.4 : pl.veh.type === 'scooter' && dr ? .75 : 1;
