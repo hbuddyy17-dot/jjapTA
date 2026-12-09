@@ -40,12 +40,24 @@ function near() {
   return b;
 }
 function enter() {
-  pl.mode = 'drive'; document.body.className = 'drv'; pl.veh.ch = pl.veh.h; pl.g.visible = false;
+  pl.mode = 'drive'; document.body.className = 'drv'; pl.veh.ch = pl.veh.h; pl.g.visible = false; setGear('D');
   toast(pl.veh.sp.name + ' 출발! 신호와 제한속도를 지켜요');
   MS.onEnter && MS.onEnter();
 }
+// 기어: D(전진) ↔ R(후진). 멈춘 상태에서 브레이크를 꾹 눌러도 후진돼요
+function setGear(g) {
+  const vh = pl.veh; vh.gear = g; const b = $('#gear');
+  if (b) { b.setAttribute('aria-pressed', g === 'R'); b.textContent = g === 'R' ? '후진 R' : '전진 D'; }
+  if (g === 'R' && auto) $('#auto').click();
+}
+function toggleGear() {
+  if (pl.mode !== 'drive') return;
+  const vh = pl.veh, to = vh.gear === 'R' ? 'D' : 'R';
+  if ((to === 'R' && vh.v > 1.5) || (to === 'D' && vh.v < -1.5)) return toast('차를 거의 세운 뒤에 기어를 바꿔요');
+  setGear(to); toast(to === 'R' ? '후진 기어 R · 가속 페달로 뒤로 가요' : '전진 기어 D');
+}
 function leave() {
-  const vh = pl.veh; vh.v = 0; pl.mode = 'walk';
+  const vh = pl.veh; vh.v = 0; pl.mode = 'walk'; setGear('D');
   pl.x = vh.x + Math.cos(vh.h) * (vh.wid / 2 + 1.2); pl.z = vh.z - Math.sin(vh.h) * (vh.wid / 2 + 1.2); pl.ch = vh.ch; pl.h = vh.h; pl.on = true;
   document.body.className = 'wlk'; gas = brk = 0; sx = sy = 0; $('#knob').style.transform = ''; pl.g.visible = true;
 }
@@ -121,7 +133,9 @@ function driveStep(dt) {
   const vh = pl.veh, ctl = !dlg && !G.paused;
   if (!ctl) { vh.v = vh.v > 0 ? Math.max(0, vh.v - 18 * dt) : Math.min(0, vh.v + 18 * dt); vstep(vh, 0, 0, 0, dt); vh.br = 1; return; }
   const th0 = ctl ? Math.max(gas, K.ArrowUp || K.KeyW ? 1 : 0) : 0, br = ctl ? Math.max(brk, K.ArrowDown || K.KeyS || K.Space ? 1 : 0) : 1;
-  let th = th0; if (auto && !br && vh.v < 12.5) th = 1;
+  let th = th0; if (auto && !br && vh.v < 12.5 && vh.gear !== 'R') th = 1;
+  // 후진 경고음
+  if (vh.gear === 'R' && vh.v < -.3) { vh.beep = (vh.beep || 0) - dt; if (vh.beep <= 0) { vh.beep = .7; if (AU.on) tone(1250, AU.ctx.currentTime, .22, 'sine', .035, AU.master); } }
   const si = ctl ? clamp(sx + (K.ArrowRight || K.KeyD ? 1 : 0) - (K.ArrowLeft || K.KeyA ? 1 : 0), -1, 1) : 0;
   // 멈춘 뒤 브레이크를 0.6초 더 누르고 있어야 후진
   vh.revT = br && Math.abs(vh.v) < .5 ? (vh.revT || 0) + dt : 0; vh.noRev = vh.revT < .6;

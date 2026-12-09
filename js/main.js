@@ -10,6 +10,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' && !dlg) $('#act').click();
   if (e.code === 'KeyP' || e.code === 'KeyM') openPhone(e.code === 'KeyM' ? 'map' : null);
   if (e.code === 'KeyR' && pl.mode === 'drive') cycleRadio();
+  if (e.code === 'KeyQ' && pl.mode === 'drive' && !dlg) toggleGear();
 });
 addEventListener('keyup', e => K[e.code] = 0);
 addEventListener('blur', () => { for (const k in K) K[k] = 0; });
@@ -28,6 +29,7 @@ hold($('#gas'), v => gas = v); hold($('#brk'), v => brk = v); hold($('#run'), v 
 $('#jump').onpointerdown = () => jumpB = 1;
 $('#auto').onclick = e => { auto = !auto; e.target.setAttribute('aria-pressed', auto); e.target.textContent = '자동 ' + (auto ? '켬' : '끔'); };
 $('#rad').onclick = cycleRadio;
+$('#gear').onclick = toggleGear;
 $('#ph').onclick = () => openPhone();
 $('#acb').onclick = () => $('#acts').classList.toggle('on');
 $('#act').onclick = () => {

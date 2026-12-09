@@ -55,6 +55,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 #auto{right:calc(112px + var(--sr));bottom:calc(128px + var(--sbm));width:84px;height:44px;background:rgba(14,18,30,.8);font-size:12px}
 #auto[aria-pressed="true"]{background:#e0a800;color:#161c30}
 #rad{right:calc(112px + var(--sr));bottom:calc(180px + var(--sbm));width:84px;height:44px;background:rgba(14,18,30,.8);font-size:12px}
+#gear{right:calc(18px + var(--sr));bottom:calc(216px + var(--sbm));width:84px;height:44px;background:rgba(14,18,30,.8);font-size:13px}
+#gear[aria-pressed="true"]{background:#f4f4f4;color:#161c30;border-color:#fff}
 #act{background:var(--gold);color:#161c30;font-size:14px;line-height:1.15;padding:4px}#act:disabled{opacity:.45}
 #acts{position:fixed;display:none;flex-direction:column;gap:6px;right:calc(112px + var(--sr));bottom:calc(196px + var(--sbm))}#acts.on{display:flex}
 #acts button{min-height:44px;padding:0 14px;border-radius:22px;border:2px solid var(--line);background:rgba(14,18,30,.9);color:#fff;font:700 13px 'Noto Sans KR',sans-serif}
@@ -121,7 +123,7 @@ body.drv #act{width:84px;height:44px;border-radius:22px;right:calc(18px + var(--
  #spd{left:calc(12px + var(--sl));transform:none;bottom:calc(118px + var(--sbm));padding:6px 10px;gap:8px}#kmh{font-size:26px}#lim{width:34px;height:34px;font-size:13px;border-width:4px}#fe{font-size:10px}
  #sub{bottom:calc(200px + var(--sbm))}
  #stick{width:150px}#knob{left:43px}
- #gas,#brk,#auto,#rad{width:72px}#brk,#auto,#rad{right:calc(98px + var(--sr))}
+ #gas,#brk,#auto,#rad,#gear{width:72px}#brk,#auto,#rad{right:calc(98px + var(--sr))}
 }
 /* 가로로 눕힌 폰처럼 낮은 화면 */
 @media(max-height:500px) and (min-width:701px){

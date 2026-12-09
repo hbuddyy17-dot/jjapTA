@@ -41,6 +41,8 @@ function vehMesh(type, color) {
   add(new T.BoxGeometry(W * .79, .08, L * .44), bm, 0, 1.55, -.2 * ks, g);
   add(new T.BoxGeometry(.5, .2, .08), tail, -.6, .8, -L / 2 - .01, g); add(new T.BoxGeometry(.5, .2, .08), tail, .6, .8, -L / 2 - .01, g);
   add(new T.BoxGeometry(.45, .18, .08), HEAD_M, -.65, .78, L / 2 + .01, g); add(new T.BoxGeometry(.45, .18, .08), HEAD_M, .65, .78, L / 2 + .01, g);
+  r.rev = M(0xf4f4f4, { emissive: 0xffffff, emissiveIntensity: 0 }); // 후진등
+  add(new T.BoxGeometry(.18, .14, .08), r.rev, -.22, .8, -L / 2 - .01, g); add(new T.BoxGeometry(.18, .14, .08), r.rev, .22, .8, -L / 2 - .01, g);
   if (type === 'taxi') add(new T.BoxGeometry(.9, .3, .4), textPlate('택시', '#ffffff'), 0, 1.75, -.2, g);
   if (type === 'police') {
     add(new T.BoxGeometry(W + .02, .22, L * .7), M(0x1d3d7a), 0, .78, 0, g);
@@ -62,11 +64,17 @@ function vstep(vh, th, br, si, dt) {
   const sp = vh.sp; let v = vh.v;
   if (vh.fuel <= 0) th *= .1; else if (vh.eng < 40) th *= .6;
   const grip = sp.grip * (1 - G.rain * .25);
-  let a = th * (v < 0 ? sp.acc * 1.6 : sp.acc) * (1 - Math.max(0, v) / sp.top);
-  if (br) a -= v > .4 ? sp.brk * br * (.8 + grip * .2) : vh.noRev ? 0 : 5 * br;
+  let a;
+  if (vh.gear === 'R') { // 후진 기어: 가속 = 뒤로, 브레이크 = 어느 방향이든 멈춤
+    a = v > .4 ? -sp.brk * th : -th * sp.acc * .7 * (1 - Math.max(0, -v) / 6);
+    if (br) a += Math.abs(v) > .4 ? -Math.sign(v) * sp.brk * br * (.8 + grip * .2) : 0;
+  } else {
+    a = th * (v < 0 ? sp.acc * 1.6 : sp.acc) * (1 - Math.max(0, v) / sp.top);
+    if (br) a -= v > .4 ? sp.brk * br * (.8 + grip * .2) : vh.noRev ? 0 : 5 * br;
+  }
   a -= v * .05 + Math.sign(v) * .8;
-  v = clamp(v + a * dt, -5, sp.top + 2);
-  if ((!th && !br && Math.abs(v) < .3) || (vh.noRev && br && !th && v < .4 && v > -.4)) v = 0;
+  v = clamp(v + a * dt, vh.gear === 'R' ? -6 : -5, sp.top + 2);
+  if ((!th && !br && Math.abs(v) < .3) || (br && !th && Math.abs(v) < .4 && (vh.noRev || vh.gear === 'R'))) v = 0;
   vh.v = v; vh.th = th; vh.br = br;
   if (sp.fuel) vh.fuel = Math.max(0, vh.fuel - Math.abs(v) * sp.fuel * dt);
   vh.s += (si - vh.s) * Math.min(1, dt * 7);
@@ -122,5 +130,6 @@ function vdraw(vh, dt) {
   if (vh.type === 'scooter') m.g.rotation.z = -vh.s * clamp(vh.v / 12, 0, 1) * .35;
   m.wheels.forEach(w => w.rotation.x += vh.v * dt / m.wr); m.piv.forEach(p => p.rotation.y = -vh.s * .45);
   m.tail.emissiveIntensity = vh.br ? 2.6 : .5;
+  if (m.rev) m.rev.emissiveIntensity = vh.v < -.2 || vh.gear === 'R' ? 2.2 : 0;
   if (m.lr) { const on = vh.siren && Math.floor(G.tt * 6) % 2; m.lr.color.setHex(vh.siren ? (on ? 0xff2030 : 0x300008) : 0x661018); m.lb.color.setHex(vh.siren ? (on ? 0x001040 : 0x2060ff) : 0x102866); }
 }
