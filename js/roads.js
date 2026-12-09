@@ -71,11 +71,23 @@ function signMat(kind, r) {
   return SIGN_MAT[k] = new T.MeshBasicMaterial({ map: crisp(new T.CanvasTexture(signCanvas(kind, r))), transparent: true, alphaTest: .4 });
 }
 // 차가 d 방향으로 다가올 때 보이도록 세운 표지판 (기둥 포함)
-function roadSign(kind, x, z, d, y = 3.9, r = false, s = 1.1) {
-  const m = new T.Mesh(new T.PlaneGeometry(s, s), signMat(kind, r)); m.position.set(x, y, z); m.rotation.y = Math.atan2(-d[0], -d[1]); sc.add(m);
-  const back = new T.Mesh(new T.PlaneGeometry(s * .9, s * .9), ROAD_M.pole); back.position.set(x + d[0] * .02, y, z + d[1] * .02); back.rotation.y = Math.atan2(d[0], d[1]); sc.add(back);
+// 표지판·작은 기둥은 인스턴스로 모아 그림 → 차에 받히면 기둥과 함께 하나씩 쓰러뜨릴 수 있음 (props.js)
+const SIGN_SPECS = [], POST_SPECS = [], ROAD_SIGNS = [], ROAD_POSTS = [];
+function roadSign(kind, x, z, d, y = 3.9, r = false, s = 1.1) { SIGN_SPECS.push({ kind, x, z, d, y, r, s }); }
+function signPole(x, z, h = 3.4) { POST_SPECS.push({ x, z, h }); }
+function buildSignMeshes() {
+  const D2 = new T.Object3D(), plane = new T.PlaneGeometry(1, 1), groups = new Map();
+  for (const sp of SIGN_SPECS) { const m = signMat(sp.kind, sp.r); if (!groups.has(m)) groups.set(m, []); groups.get(m).push(sp); }
+  const put = (im, i, x, y, z, ry, s) => { D2.position.set(x, y, z); D2.rotation.set(0, ry, 0); D2.scale.set(s, s, 1); D2.updateMatrix(); im.setMatrixAt(i, D2.matrix); };
+  for (const [m, L] of groups) {
+    const im = new T.InstancedMesh(plane, m, L.length); sc.add(im);
+    L.forEach((sp, i) => { put(im, i, sp.x, sp.y, sp.z, Math.atan2(-sp.d[0], -sp.d[1]), sp.s); ROAD_SIGNS.push({ im, i, x: sp.x, z: sp.z }); });
+  }
+  const back = new T.InstancedMesh(plane, ROAD_M.pole, SIGN_SPECS.length); sc.add(back);
+  SIGN_SPECS.forEach((sp, i) => { put(back, i, sp.x + sp.d[0] * .02, sp.y, sp.z + sp.d[1] * .02, Math.atan2(sp.d[0], sp.d[1]), sp.s * .9); ROAD_SIGNS.push({ im: back, i, x: sp.x, z: sp.z }); });
+  const posts = new T.InstancedMesh(new T.CylinderGeometry(.06, .06, 1, 6), ROAD_M.pole, Math.max(1, POST_SPECS.length)); posts.castShadow = true; sc.add(posts);
+  POST_SPECS.forEach((sp, i) => { D2.position.set(sp.x, sp.h / 2, sp.z); D2.rotation.set(0, 0, 0); D2.scale.set(1, sp.h, 1); D2.updateMatrix(); posts.setMatrixAt(i, D2.matrix); ROAD_POSTS.push({ im: posts, i, x: sp.x, z: sp.z, h: sp.h }); });
 }
-function signPole(x, z, h = 3.4) { add(new T.CylinderGeometry(.06, .06, h, 6), ROAD_M.pole, x, h / 2, z); }
 
 function buildRoads() {
   const AX = { x: k => [RC(k), null], z: k => [null, RC(k)] };
@@ -138,7 +150,7 @@ function buildRoads() {
     }
   }
 }
-buildRoads();
+buildRoads(); buildSignMeshes();
 
 // 중앙분리대 충돌 (플레이어·경찰차) → 부딪힌 속도
 function medianCollide(vh) {

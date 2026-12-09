@@ -83,6 +83,9 @@ function walkStep(dt, c, active) {
   const k = (a, b) => K[a] || K[b] ? 1 : 0;
   let ix = sx + k('ArrowRight', 'KeyD') - k('ArrowLeft', 'KeyA'), iy = sy + k('ArrowUp', 'KeyW') - k('ArrowDown', 'KeyS');
   const q = Math.hypot(ix, iy); if (q > 1) { ix /= q; iy /= q; }
+  if (dlg || c.lock > 0) { ix = iy = 0; }
+  // 손가락 떨림이 몸 떨림이 되지 않게 입력을 살짝 거름
+  const ks = 1 - Math.exp(-dt * 16); c.six = (c.six || 0) + (ix - (c.six || 0)) * ks; c.siy = (c.siy || 0) + (iy - (c.siy || 0)) * ks; ix = c.six; iy = c.siy;
   if (dlg || c.lock > 0) { ix = iy = 0; if (c.lock > 0) c.lock -= dt; }
   const l = Math.hypot(ix, iy), swim = c.z > 206.5 && !onPier(c.x, c.z);
   const heavy = c.wt > 80 ? .85 : 1, mus = 1 + c.mu * .003, tired = c.fat > 85 ? .8 : 1;
@@ -90,7 +93,7 @@ function walkStep(dt, c, active) {
   const sp = swim ? (run ? 2.6 : 1.6) : (run ? 5.6 : 2.8) * heavy * mus * tired;
   const fx = Math.sin(c.ch), fz = Math.cos(c.ch), mx = fx * iy - fz * ix, mz = fz * iy + fx * ix;
   c.x += mx * sp * dt; c.z += mz * sp * dt; c.v = l * sp;
-  if (l > .05) { c.ax = Math.abs(mx) > Math.abs(mz) ? 'x' : 'z'; c.h += angDiff(c.h, Math.atan2(mx, mz)) * Math.min(1, dt * 10); }
+  if (l > .15) { c.ax = Math.abs(mx) > Math.abs(mz) ? 'x' : 'z'; c.h += angDiff(c.h, Math.atan2(mx, mz)) * (1 - Math.exp(-dt * 10)); }
   const drain = (run || (swim && l > .1) ? 9 : 0) * (c.wt > 78 ? 1.3 : 1) / mus;
   c.en = drain ? Math.max(0, c.en - drain * dt) : Math.min(100 - Math.max(0, c.fat - 70), c.en + (l < .1 ? 8 : 3) * (c.full < 15 ? .4 : 1) * dt);
   // 점프
@@ -102,6 +105,7 @@ function walkStep(dt, c, active) {
   const bi = Math.round(c.x / P), bj = Math.round(c.z / P);
   if (Math.abs(bi) <= 2 && Math.abs(bj) <= 2) { const dx = c.x - bi * P, dz = c.z - bj * P, r = 27.4; if (Math.abs(dx) < r && Math.abs(dz) < r) { const px = r - Math.abs(dx), pz = r - Math.abs(dz); if (px < pz) c.x += Math.sign(dx || 1) * px; else c.z += Math.sign(dz || 1) * pz; } }
   for (const v of ALLV) { if (v.hidden) continue; const p = pushOut(c.x, c.z, v, .35); if (p) { c.x = p[0]; c.z = p[1]; } }
+  walkCollide(c); // 사람·기둥 관통 안 함
   c.x = clamp(c.x, -190, 190); c.z = clamp(c.z, -190, 300);
   // 그리기·몸짓
   c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.h; c.g.visible = true; pose(c, c.y > gy + .05 ? 0 : c.v, dt);
@@ -144,6 +148,7 @@ function driveStep(dt) {
   // 시민 차량·경찰차와 충돌
   for (const o of AIV) { const rel = vvCollide(vh, o); if (rel > 3) crash(rel, o); }
   const mh = medianCollide(vh); if (mh > 4) crash(mh * .6, null); // 중앙분리대
+  propCollide(vh); curbStep(vh, dt); sidewalkRule(dt, vh); // 신호등·가로등·사람, 인도 턱
   if ((v0 - vh.v) / dt > 11 && v0 > 6) TAXI.hard++;
   // 바다에 빠짐
   if (vh.z > 207 && !onPier(vh.x, vh.z)) sinkVeh(vh);
@@ -171,7 +176,7 @@ function camStep(dt) {
   const dr = pl.mode !== 'walk', o = cur();
   const cy = pl.mode === 'drive' ? pl.veh.ch : pl.mode === 'bus' ? BUS.h + camY : pl.ch;
   const big = pl.mode === 'bus' ? 2.4 : pl.veh.type === 'scooter' && dr ? .75 : 1;
-  const dd = dr ? 9 * big : 5.5, tx = o.x - Math.sin(cy) * dd, tz = o.z - Math.cos(cy) * dd, f = Math.min(1, dt * 6);
+  const dd = dr ? 9 * big : 5.5, tx = o.x - Math.sin(cy) * dd, tz = o.z - Math.cos(cy) * dd, f = 1 - Math.exp(-dt * 6);
   cam.position.x += (tx - cam.position.x) * f; cam.position.z += (tz - cam.position.z) * f;
   const ty = (dr ? 4.3 * Math.sqrt(big) : 2.8) + (pl.swim ? -1 : 0) + (pl.mode === 'walk' ? pl.y * .5 : 0);
   cam.position.y += (ty - cam.position.y) * f;

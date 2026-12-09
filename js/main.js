@@ -70,6 +70,7 @@ function updateRain(dt) {
 }
 // ===== 시간·날씨·정산 =====
 let lastDay = -1;
+const SUN_L = new T.Vector3(), SUN_R = new T.Vector3(), SUN_U = new T.Vector3();
 function updateTime(dt) {
   G.clock += dt * CFG.minPerSec;
   if ((G.wxNext -= dt) <= 0) {
@@ -87,8 +88,12 @@ function updateTime(dt) {
   if (d !== lastDay) { if (lastDay >= 0) toast(DOW[dow()] + '요일 아침이 밝았어요' + (dow() >= 5 ? ' · 주말엔 번화가가 붐벼요' : '')); lastDay = d; }
   const h = hour(), { nf, el } = updateSky(h, G.rain);
   applyNight(nf); setWet(G.rain);
-  const o = cur(), az = (h / 24) * TAU;
-  sun.position.set(o.x + Math.cos(az) * 70, 20 + Math.max(.12, el) * 70, o.z + Math.sin(az) * 50); sun.target.position.set(o.x, 0, o.z);
+  // 그림자 떨림 방지: 해 방향은 게임 1분 단위로만 바꾸고, 그림자 중심은 그림자 텍셀 격자에 맞춤
+  const o = cur(), az = (Math.round(h * 60) / 60 / 24) * TAU, L = SUN_L.set(Math.cos(az) * 70, 20 + Math.max(.12, Math.round(el * 200) / 200) * 70, Math.sin(az) * 50);
+  const R = SUN_R.set(L.z, 0, -L.x).normalize(), U = SUN_U.crossVectors(L, R).normalize(), tx = 160 / sun.shadow.mapSize.x;
+  const a = o.x * R.x + o.z * R.z, b = o.x * U.x + o.z * U.z, da = Math.round(a / tx) * tx - a, db = Math.round(b / tx) * tx - b;
+  const cx = o.x + R.x * da + U.x * db, cy = R.y * da + U.y * db, cz = o.z + R.z * da + U.z * db;
+  sun.target.position.set(cx, cy, cz); sun.position.set(cx + L.x, cy + L.y, cz + L.z);
   HEAD_M.emissiveIntensity = nf > .3 ? 3 : 1.2;
 }
 
@@ -169,7 +174,7 @@ function step(dt) {
   misUpdate(dt);
   if (JOB.s) JOB.tl -= dt;
   updateTaxi(dt); updateChallenge(dt);
-  animWorld(dt); updateRain(dt);
+  animWorld(dt); updateRain(dt); updateProps(dt);
   camStep(dt);
   updateAudio(dt);
   if ((autosaveT -= dt) <= 0) { autosaveT = 60; if (!MS.cur && !PUR.lv) saveGame(); }

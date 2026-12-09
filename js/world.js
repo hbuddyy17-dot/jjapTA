@@ -241,8 +241,9 @@ function buildTrees() {
 }
 buildTrees();
 const bulbM = new T.MeshBasicMaterial({ color: 0x555555 });
+let LAMP_P, LAMP_B;
 {
-  const lp = new T.InstancedMesh(new T.CylinderGeometry(.08, .1, 5.2, 6), MW(0x3a3d44), LAMPS.length), lb = new T.InstancedMesh(new T.SphereGeometry(.28, 8, 6), bulbM, LAMPS.length);
+  const lp = LAMP_P = new T.InstancedMesh(new T.CylinderGeometry(.08, .1, 5.2, 6), MW(0x3a3d44), LAMPS.length), lb = LAMP_B = new T.InstancedMesh(new T.SphereGeometry(.28, 8, 6), bulbM, LAMPS.length);
   LAMPS.forEach((l, i) => { D.rotation.set(0, 0, 0); D.position.set(l[0], 2.85, l[1]); D.updateMatrix(); lp.setMatrixAt(i, D.matrix); D.position.y = 5.5; D.updateMatrix(); lb.setMatrixAt(i, D.matrix); });
   sc.add(lp, lb);
 }

@@ -87,7 +87,7 @@ function vstep(vh, th, br, si, dt) {
 function blockCollide(vh) {
   const bi = Math.round(vh.x / P), bj = Math.round(vh.z / P); let hitV = 0;
   if (Math.abs(bi) <= 2 && Math.abs(bj) <= 2) {
-    const dx = vh.x - bi * P, dz = vh.z - bj * P, r = HB + vh.wid * .7;
+    const dx = vh.x - bi * P, dz = vh.z - bj * P, r = BLD + vh.wid * .5;   // 건물 벽까지만 막음 (인도 턱은 넘어감: props.js curbStep)
     if (Math.abs(dx) < r && Math.abs(dz) < r) {
       const px = r - Math.abs(dx), pz = r - Math.abs(dz);
       if (px < pz) vh.x += Math.sign(dx || 1) * px; else vh.z += Math.sign(dz || 1) * pz;
@@ -126,7 +126,7 @@ function vvCollide(a, b) {
   a.v *= .4; return rel;
 }
 function vdraw(vh, dt) {
-  const m = vh.m; m.g.position.set(vh.x, vh.sink || 0, vh.z); m.g.rotation.y = vh.h;
+  const m = vh.m; m.g.position.set(vh.x, (vh.sink || 0) + curbY(vh), vh.z); m.g.rotation.y = vh.h;
   if (vh.type === 'scooter') m.g.rotation.z = -vh.s * clamp(vh.v / 12, 0, 1) * .35;
   m.wheels.forEach(w => w.rotation.x += vh.v * dt / m.wr); m.piv.forEach(p => p.rotation.y = -vh.s * .45);
   m.tail.emissiveIntensity = vh.br ? 2.6 : .5;

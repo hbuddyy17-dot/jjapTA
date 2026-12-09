@@ -51,6 +51,7 @@ function endPursuit() {
 }
 // 경찰차 운전 (목표점을 향해)
 function copDrive(vh, tx, tz, vt, dt) {
+  curbStep(vh, dt);
   const A = vh.ai, want = Math.atan2(tx - vh.x, tz - vh.z), e = angDiff(vh.h, want);
   let th = 0, br = 0, si = clamp(-e * 2.2, -1, 1);
   if (A.rev > 0) { A.rev -= dt; th = 0; br = 1; si = -si; }

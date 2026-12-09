@@ -78,6 +78,13 @@ function updatePeds(dt) {
   for (const n of npcs) {
     if (!n.g.visible) continue;
     setNear(n.g, Math.abs(n.x - cam.position.x) + Math.abs(n.z - cam.position.z) < 110);
+    // 차에 받혀 넘어진 사람: 쓰러졌다가 일어나서 화냄
+    if (n.down > 0) {
+      n.down -= dt; const t = 3.2 - n.down, a = t < .35 ? (t / .35) ** 2 * 1.45 : n.down < .5 ? 1.45 * (n.down / .5) : 1.45;
+      n.g.rotation.order = 'YXZ'; n.g.rotation.set(a, n.fallDir, 0); n.g.position.set(n.x, 0, n.z); pose(n, 0, dt);
+      if (n.down <= 0) { n.g.rotation.x = 0; n.react = 2; bubble(n, pick(['아이고 허리야… 운전 똑바로 해요!', '보험 처리 하실 거죠?!', '인도는 사람 다니는 길이라고요!'])); }
+      continue;
+    }
     let sp = 0;
     if (n.ped) {
       const dp = Math.hypot(n.x - pl.x, n.z - pl.z);
