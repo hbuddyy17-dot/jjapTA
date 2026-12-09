@@ -138,3 +138,7 @@ body.drv #act{width:84px;height:44px;border-radius:22px;right:calc(18px + var(--
 #chat input{flex:1;min-width:0;font:500 16px 'Noto Sans KR',sans-serif;padding:8px 10px;border-radius:10px;border:0}
 #chat button{font:700 14px 'Noto Sans KR',sans-serif;border:0;border-radius:10px;padding:0 12px;background:#ff7a3d;color:#fff}
 #chat button.ghost{background:transparent;color:#fff}
+
+/* 플랫폼 공유·접속자 버튼 (친구 초대) */
+.plat{display:flex;gap:6px;align-items:center;--claude-height:44px;--claude-radius:14px;--claude-background:rgba(14,18,30,.82);--claude-color:#fff;--claude-font-family:'Noto Sans KR',sans-serif}
+.ovplat{justify-content:center;margin-top:12px}.ovplat:empty{display:none}
