@@ -163,13 +163,13 @@ function netBlips(g, s) {
 // 폰 「접속자」 앱
 function appNet(b) {
   const why = NET.kind === 'p2p'
-    ? `<div class="row"><h4>방: ${esc(NET.roomName || '')}</h4><p>이 주소로 들어온 사람은 모두 같은 도시예요. 가입·서버 없이 브라우저끼리 직접 연결돼요(P2P).</p><p>친구끼리만 놀려면 주소 끝에 <b>?room=우리방이름</b>을 붙여서 같이 들어오세요.</p><p style="font-size:12px">회사·학교 와이파이처럼 막힌 네트워크에선 연결이 안 될 수 있어요. 그럴 땐 휴대폰 데이터로 해 보세요.</p></div>`
+    ? `<div class="row"><h4>방: ${esc(NET.roomName || '')}</h4><p>이 주소로 들어온 사람은 모두 같은 도시예요. 가입 없이 공개 중계 서버(Nostr 릴레이)를 거쳐서, 되면 브라우저끼리 직접(P2P)도 연결돼요.</p><p>친구끼리만 놀려면 주소 끝에 <b>?room=우리방이름</b>을 붙여서 같이 들어오세요. 방 이름이 똑같아야 만나요.</p><p style="font-size:12px">중계 서버 연결: <b>${NET.web ? NET.web.relays() : 0}곳</b>${NET.web && !NET.web.relays() ? ' — 0곳이면 이 네트워크가 막고 있어요. 다른 와이파이나 휴대폰 데이터로 해 보세요.' : ''}</p></div>`
     : '<div class="row"><h4>친구랑 같은 도시에 있으려면</h4><p>Claude 안에서 연 화면은 <b>로그인한 상태로, 게임 주인에게 직접 초대받은 사람</b>끼리만 멀티가 돼요. 공개 링크 방문자는 혼자 플레이예요.</p><p>누구나 같이 하려면 Claude 밖에 올린 게임 주소로 들어오세요(가입 없는 P2P 멀티).</p></div>';
   if (NET.state === 'wait') { b.innerHTML = '<p class="row">멀티플레이에 연결하는 중이에요…</p>' + why; return; }
   if (!NET.room) { b.innerHTML = '<p class="row"><b>이 화면은 멀티플레이 방에 들어가지 못했어요.</b> 지금은 혼자 플레이 중이에요.</p>' + why; return; }
   const me = cur();
   const rows = [`<div class="row"><b style="color:${esc(netCol(NET.me || 'me'))}">● ${esc(pl.cfg.name)}</b> (나) · ${esc($('#loc').textContent.split(' · ')[0])}</div>`];
-  for (const o of NET.peers.values()) if (!o.hide) rows.push(`<div class="row"><b style="color:${esc(o.col)}">● ${esc(o.name)}</b> · ${Math.round(Math.hypot(o.x - me.x, o.z - me.z))}m · ${o.m === 'drive' ? '운전 중' : o.m === 'bus' ? '버스' : o.m === 'swim' ? '수영 중' : '걷는 중'}${o.star ? ' · <span style="color:#e0457b">수배 ★' + o.star + '</span>' : ''}</div>`);
+  for (const o of NET.peers.values()) if (!o.hide) rows.push(`<div class="row"><b style="color:${esc(o.col)}">● ${esc(o.name)}</b> · ${Math.round(Math.hypot(o.x - me.x, o.z - me.z))}m · ${o.m === 'drive' ? '운전 중' : o.m === 'bus' ? '버스' : o.m === 'swim' ? '수영 중' : '걷는 중'}${o.star ? ' · <span style="color:#e0457b">수배 ★' + o.star + '</span>' : ''}${NET.web ? ' · <small>' + (NET.web.via(o.id).includes('p2p') ? '직접 연결' : '서버 경유') + '</small>' : ''}</div>`);
   if (NET.kind === 'p2p' || NET.peers.size === 0 || [...NET.peers.values()].every(o => o.hide)) rows.push(why);
   b.innerHTML = rows.join('') + '<h4 style="margin:14px 0 6px">한마디 기록</h4>'
     + (NET_LOG.length ? NET_LOG.slice().reverse().map(m => `<div class="post"><b>${esc(m.n)}</b> <small>${esc(m.at)}</small><br>${esc(m.t)}</div>`).join('') : '<p style="color:#6b7080">아직 없어요. 💬 버튼이나 T 키로 한마디!</p>')
@@ -242,6 +242,137 @@ async function netP2P() {
     onConnection(h, err) { cs.push(h); if (err) es.push(err); setTimeout(() => h(on), 0); return () => {}; },
   };
 }
+// ③ 서버 경유(Nostr 릴레이) — 브라우저끼리 직접 연결이 막혀도(카톡 안 브라우저·학교 와이파이·통신사 NAT) 됨.
+//    게임 데이터를 공개 Nostr 릴레이(wss, 443 포트)에 "저장 안 되는 이벤트"로 흘려보내고, 같은 방 사람이 받아봄.
+const NET_RELAYS = ['wss://relay.damus.io', 'wss://nos.lol', 'wss://relay.primal.net', 'wss://relay.nostr.net', 'wss://nostr.mom', 'wss://relay.snort.social',
+  'wss://offchain.pub', 'wss://nostr-pub.wellorder.net', 'wss://relay.nostr.com', 'wss://nostr.oxtr.dev', 'wss://yabu.me', 'wss://relay.ditto.pub'];
+const NET_RELAY_N = 5;
+const netHex = b => Array.from(b, x => x.toString(16).padStart(2, '0')).join('');
+async function netSha(str) { return new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str))); }
+async function netRelay(topic) {
+  if (!window.NostrLite) await netLoad('js/vendor/nostr.js');
+  if (!window.crypto || !crypto.subtle) throw new Error('no crypto');
+  const { schnorr } = NostrLite, kp = schnorr.keygen(), sk = kp.secretKey, pub = netHex(kp.publicKey);
+  const tag = netHex(await netSha(topic)).slice(0, 32);
+  let h = 2166136261; for (let i = 0; i < tag.length; i++) h = Math.imul(h ^ tag.charCodeAt(i), 16777619);
+  const kind = 20000 + (h >>> 0) % 10000;
+  // 방마다 같은 릴레이 묶음을 고르도록 방 이름으로 섞기
+  const order = NET_RELAYS.map((u, i) => [u, parseInt(tag.slice(i * 2, i * 2 + 4), 16)]).sort((a, b) => a[1] - b[1]).map(a => a[0]);
+  const socks = new Map(), peers = new Map(), meta = new Map(), hs = [], cs = []; let on = false, mine = null, dirty = false, lastSend = 0, sub = 'cc' + tag.slice(0, 8);
+  const fire = (j, u, l) => { const arr = [...peers.values()]; hs.forEach(f => f({ peers: arr, joined: j, updated: u, left: l })); };
+  const live = () => [...socks.values()].filter(r => r.ws && r.ws.readyState === 1);
+  const setOn = () => { const c = live().length > 0; if (c !== on) { on = c; cs.forEach(f => f(c)); } };
+  const mk = (id, v) => Object.freeze({ peer: id, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: v, updatedAt: Date.now() });
+  const onMsg = (r, raw) => {
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!Array.isArray(m)) return;
+    if (m[0] === 'OK' && m[2] === false && /rate|slow|limit/i.test(String(m[3] || ''))) { r.slowUntil = Date.now() + 8000; return; }
+    if (m[0] !== 'EVENT' || m[1] !== sub || !m[2] || m[2].pubkey === pub || m[2].kind !== kind) return;
+    let c; try { c = JSON.parse(m[2].content); } catch (e) { return; }
+    if (!c || typeof c !== 'object' || typeof c.id !== 'string') return;
+    const id = 'r:' + c.id.slice(0, 24), old = peers.get(id), q = Number(c.q) || 0, mt = meta.get(id);
+    if (c.bye) { if (old) { peers.delete(id); meta.delete(id); fire([], [], [old]); } return; }
+    if (!c.p || typeof c.p !== 'object') return;
+    if (old && mt && q <= mt.q) { mt.t = Date.now(); return; }
+    const p = mk(id, c.p); meta.set(id, { q, t: Date.now() }); peers.set(id, p);
+    if (!old) { fire([p], [], []); dirty = true; setTimeout(flush, 300); } else fire([], [p], []);   // 새 사람 → 내 상태 바로 보여주기
+  };
+  const open = url => {
+    const r = socks.get(url) || { url, tries: 0 }; socks.set(url, r);
+    let ws; try { ws = new WebSocket(url); } catch (e) { return retry(r); }
+    r.ws = ws;
+    const kill = setTimeout(() => { if (ws.readyState !== 1) try { ws.close(); } catch (e) {} }, 7000);
+    ws.onopen = () => { clearTimeout(kill); r.tries = 0; ws.send(JSON.stringify(['REQ', sub, { kinds: [kind], '#x': [tag], since: Math.floor(Date.now() / 1000) - 30 }])); setOn(); dirty = true; flush(); };
+    ws.onmessage = e => onMsg(r, e.data);
+    ws.onclose = () => { clearTimeout(kill); if (r.ws === ws) { r.ws = null; setOn(); retry(r); } };
+    ws.onerror = () => {};
+  };
+  // 끊긴 릴레이는 잠시 뒤 다시, 계속 안 되면 다른 릴레이로 바꿔 끼움
+  const retry = r => {
+    r.tries++;
+    if (r.tries >= 3) { socks.delete(r.url); const next = order.find(u => !socks.has(u) && !(socks.get(u) || {}).dead); if (next) { setTimeout(() => open(next), 500); } return; }
+    setTimeout(() => open(r.url), 1500 * r.tries);
+  };
+  const pub_ = async content => {
+    const ev = { kind, tags: [['x', tag]], created_at: Math.floor(Date.now() / 1000), content, pubkey: pub };
+    const idb = await netSha(JSON.stringify([0, ev.pubkey, ev.created_at, ev.kind, ev.tags, ev.content]));
+    ev.id = netHex(idb); ev.sig = netHex(await schnorr.signAsync(idb, sk));
+    const msg = JSON.stringify(['EVENT', ev]), now = Date.now();
+    for (const r of live()) if (!(r.slowUntil > now)) try { r.ws.send(msg); } catch (e) {}
+  };
+  let seq = 0, busy = false;
+  // 바뀌면 최대 초당 4번, 안 바뀌어도 3초마다 한 번(새로 들어온 사람이 나를 볼 수 있게)
+  const flush = async () => {
+    if (!mine || busy || !live().length) return;
+    const now = Date.now(); if (!dirty && now - lastSend < 3000) return; if (now - lastSend < 250) return;
+    busy = true; dirty = false; lastSend = now;
+    try { await pub_(JSON.stringify({ id: NET.cid, q: ++seq, p: mine })); } catch (e) {}
+    busy = false;
+  };
+  setInterval(() => {
+    flush();
+    const now = Date.now(), gone = [];   // 12초 동안 소식 없으면 나간 걸로
+    for (const [id, p] of peers) if (now - (meta.get(id) || { t: 0 }).t > 12000) { peers.delete(id); meta.delete(id); gone.push(p); }
+    if (gone.length) fire([], [], gone);
+  }, 250);
+  order.slice(0, NET_RELAY_N).forEach(open);
+  addEventListener('pagehide', () => { try { pub_(JSON.stringify({ id: NET.cid, bye: 1 })); } catch (e) {} });
+  return {
+    stat: () => live().length,
+    presence(v) { mine = v; dirty = true; flush(); return Promise.resolve(); },
+    onPeers(f) { hs.push(f); return () => {}; },
+    onConnection(f) { cs.push(f); setTimeout(() => f(on), 0); return () => {}; },
+  };
+}
+// 일반 웹: 서버 경유(릴레이) + 직접 연결(P2P)을 같이 돌리고, 같은 사람은 하나로 합치기
+async function netWeb() {
+  NET.cid = netHex(crypto.getRandomValues(new Uint8Array(8))); NET.me = 'u:' + NET.cid;
+  const base = netRoomName(); NET.roomName = base;
+  const chans = [];
+  try { chans.push(['relay', await netRelay(NET_APP + ':' + base)]); } catch (e) {}
+  try { chans.push(['p2p', await netP2P()]); } catch (e) {}
+  if (!chans.length) return null;
+  NET.roomName = base;
+  const peers = new Map(), byKey = new Map(), hs = [], cs = []; let on = false, q = 0;
+  const fire = (j, u, l) => { const arr = [...peers.values()]; hs.forEach(f => f({ peers: arr, joined: j, updated: u, left: l })); };
+  const mk = (id, v) => Object.freeze({ peer: id, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: v, updatedAt: Date.now() });
+  const state = new Map();   // id → { q, via: Set(채널키) }
+  const ons = new Map();
+  for (const [name, c] of chans) {
+    c.onPeers(ch => {
+      const j = [], u = [], l = [];
+      for (const p of ch.joined.concat(ch.updated)) {
+        const v = p.presence || {}, key = name + ':' + p.peer;
+        const id = typeof v.id === 'string' && v.id ? 'u:' + v.id.slice(0, 24) : key;
+        if (id === 'u:' + NET.cid) continue;
+        byKey.set(key, id);
+        let s = state.get(id); if (!s) { s = { q: -1, via: new Set() }; state.set(id, s); }
+        s.via.add(key); s.src = s.src || name;
+        const vq = Number(v.q); if (Number.isFinite(vq) && vq <= s.q && peers.has(id)) continue;
+        if (Number.isFinite(vq)) s.q = vq;
+        s.src = name;
+        const had = peers.has(id), np = mk(id, v); peers.set(id, np); (had ? u : j).push(np);
+      }
+      for (const p of ch.left) {
+        const key = name + ':' + p.peer, id = byKey.get(key); byKey.delete(key);
+        const s = id && state.get(id); if (!s) continue;
+        s.via.delete(key);
+        if (!s.via.size) { state.delete(id); const old = peers.get(id); if (old) { peers.delete(id); l.push(old); } }
+      }
+      if (j.length || u.length || l.length) fire(j, u, l);
+    });
+    c.onConnection(x => { ons.set(name, x); const n = [...ons.values()].some(Boolean); if (n !== on) { on = n; cs.forEach(f => f(n)); } });
+  }
+  NET.web = {
+    relays: () => { const r = chans.find(c => c[0] === 'relay'); return r ? r[1].stat() : 0; },
+    via: id => { const s = state.get(id); return s ? [...s.via].map(k => k.split(':')[0]) : []; },
+  };
+  return {
+    presence(v) { const st = Object.assign({}, v, { id: NET.cid, q: ++q }); return Promise.all(chans.map(([n, c]) => c.presence(st).catch(() => {}))); },
+    onPeers(f) { hs.push(f); setTimeout(() => fire([...peers.values()], [], []), 0); return () => {}; },
+    onConnection(f) { cs.push(f); setTimeout(() => f(on), 0); return () => {}; },
+  };
+}
 async function netInit() {
   let room = null;
   NET.state = 'wait'; netBadge();
@@ -250,7 +381,7 @@ async function netInit() {
     try { room = await window.claude.use('room'); } catch (e) { room = null; }
   } else {
     NET.kind = 'p2p';
-    try { room = await netP2P(); } catch (e) { room = null; }
+    try { room = await netWeb(); } catch (e) { room = null; }
   }
   if (!room) { NET.state = 'off'; netBadge(); return; }
   NET.room = room; NET.state = 'room'; netBadge();
