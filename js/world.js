@@ -287,4 +287,6 @@ function animWorld(dt) {
   smoke.forEach(s => { s.p = (s.p + dt * .08) % 1; s.m.position.set(s.x + s.p * 6, 46 + s.p * 22, s.z + s.p * 3); s.m.scale.setScalar(1 + s.p * 2.5); s.m.material.opacity = .45 * (1 - s.p); });
   if (beamL.visible) beamL.rotation.y += dt * .9;
   sea.position.y = -.5 + Math.sin(G.tt * .8) * .06;
+  // 신호등 불빛: 규칙 판정(ls)과 같은 시계로 초록→노랑→빨강
+  lm.x.color.setHex(LC[ls('x', G.tt)]); lm.z.color.setHex(LC[ls('z', G.tt)]);
 }
