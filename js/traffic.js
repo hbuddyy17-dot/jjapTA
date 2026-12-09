@@ -10,7 +10,7 @@ function aiPos(A) { const r = rightOf(A.d); return [RC(A.a[0]) + A.d[0] * A.s + 
 function placeAI(vh, far) {
   for (let t = 0; t < 60; t++) {
     const a = [ri(-3, 2), ri(-3, 2)], d = pick(DIRS);
-    if (!inG(a[0] + d[0]) || !inG(a[1] + d[1])) continue;
+    if (!inG(a[0] + d[0]) || !inG(a[1] + d[1]) || !canGo(a, d)) continue; // 일방통행 지키기
     const A = { a, d, s: rnd(14, P - 24), ph: 'road', lane: LANE, laneT: LANE, blk: 0, u: 0, vmax: vh.sp.top * .42 };
     const [x, z] = aiPos(A);
     if (far && Math.hypot(x - cam.position.x, z - cam.position.z) < 110) continue;
@@ -43,7 +43,9 @@ function startTurn(vh) {
   let d2;
   if (A.route) { const nx = A.route[(A.ri + 1) % A.route.length]; d2 = [Math.sign(nx[0] - b[0]), Math.sign(nx[1] - b[1])]; A.ri = (A.ri + 1) % A.route.length; }
   else {
-    const opts = DIRS.filter(d => !(d[0] === -A.d[0] && d[1] === -A.d[1]) && inG(b[0] + d[0]) && inG(b[1] + d[1]));
+    const all = DIRS.filter(d => !(d[0] === -A.d[0] && d[1] === -A.d[1]) && inG(b[0] + d[0]) && inG(b[1] + d[1]));
+    // 일방통행·좌회전 금지 지키기 (갈 곳이 없으면 어쩔 수 없이 아무 데나)
+    const ok = all.filter(d => canGo(b, d) && !(ixRule(b) === 'noleft' && isLeftTurn(A.d, d))), opts = ok.length ? ok : all;
     const straight = opts.find(d => d[0] === A.d[0] && d[1] === A.d[1]);
     d2 = straight && Math.random() < .55 ? straight : pick(opts);
   }
@@ -67,7 +69,7 @@ function aiStep(vh, dt) {
   vh.v += clamp(vdes - vh.v, -14 * dt, 4 * dt); if (vh.v < 0) vh.v = 0; vh.br = vdes < vh.v - .5 || vh.v < .1 ? 1 : 0;
   // 막힘 처리: 세워진 차는 추월, 오래 막히면 멀리서 다시 등장
   if (ol < .5 && vh.v < .3) A.blk += dt; else A.blk = Math.max(0, A.blk - dt);
-  if (A.ph === 'road' && A.blk > 2.5 && ob && ob !== pl && !ob.ai && Math.abs(ob.v || 0) < .5 && A.s < P - 20) { A.laneT = -LANE; A.pass = ob; }
+  if (A.ph === 'road' && A.blk > 2.5 && ob && ob !== pl && !ob.ai && Math.abs(ob.v || 0) < .5 && A.s < P - 20 && canPass(A)) { A.laneT = -LANE; A.pass = ob; }
   if (A.pass && A.ph === 'road') { const rx = A.pass.x - vh.x, rz = A.pass.z - vh.z; if (rx * Math.sin(vh.h) + rz * Math.cos(vh.h) < -7) { A.laneT = LANE; A.pass = null; } }
   if (A.blk > 14 && !A.route) { placeAI(vh, true); A.blk = 0; A.pass = null; return; }
   if (A.ph === 'road') {

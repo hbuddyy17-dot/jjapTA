@@ -143,6 +143,7 @@ function driveStep(dt) {
   if (hitV > 3) crash(hitV, null);
   // 시민 차량·경찰차와 충돌
   for (const o of AIV) { const rel = vvCollide(vh, o); if (rel > 3) crash(rel, o); }
+  const mh = medianCollide(vh); if (mh > 4) crash(mh * .6, null); // 중앙분리대
   if ((v0 - vh.v) / dt > 11 && v0 > 6) TAXI.hard++;
   // 바다에 빠짐
   if (vh.z > 207 && !onPier(vh.x, vh.z)) sinkVeh(vh);

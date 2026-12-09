@@ -56,7 +56,7 @@ function copDrive(vh, tx, tz, vt, dt) {
   if (A.rev > 0) { A.rev -= dt; th = 0; br = 1; si = -si; }
   else { const v2 = Math.abs(e) > 1.2 ? Math.min(vt, 7) : vt; th = vh.v < v2 ? 1 : 0; br = vh.v > v2 + 2 ? 1 : 0; }
   if (Math.abs(vh.v) < .8 && th) { A.stk = (A.stk || 0) + dt; if (A.stk > 1.2) { A.rev = 1.1; A.stk = 0; } } else A.stk = 0;
-  vstep(vh, th, br, si, dt);
+  vstep(vh, th, br, si, dt); medianCollide(vh);
   for (const o of AIV) if (o !== vh && !o.ai.chase) vvCollide(vh, o);
   chars.forEach(c => vvCollide(vh, c.veh));
   vdraw(vh, dt);
@@ -139,6 +139,7 @@ function rules(dt) {
     else if (s === 'g') { addT(.5); G.prof.obey++; if (MS.cur) MS.cur.ctx.green = (MS.cur.ctx.green || 0) + 1; }
   }
   vh.inI = inI;
+  roadRules(dt, vh, inI, onR); // 유턴·비보호 좌회전·좌회전 금지·일방통행 안내
   // 빨간불 정지선 앞에서 기다리기 → 경찰이 보면 칭찬 스티커
   if (Math.abs(vh.v) < .4 && !inI) {
     const cx = RC(KN(vh.x)), cz = RC(KN(vh.z)), rx = cx - vh.x, rz = cz - vh.z, f = rx * fx + rz * fz, lat = Math.abs(rx * fz - rz * fx);
@@ -157,7 +158,7 @@ function rules(dt) {
     const vert = Math.abs(ux) >= HB, al = vert ? Math.abs(fz) : Math.abs(fx);
     if (al > .8) {
       const sgn = vert ? Math.sign(fz) : Math.sign(fx), off = vert ? (vh.x - RC(KN(vh.x))) : (vh.z - RC(KN(vh.z)));
-      const right = vert ? -sgn * off : sgn * off; // 오른쪽 차선이면 +
+      const ow = onewayDir(vert, vh.x, vh.z), right = ow ? (sgn === ow ? 9 : -9) : vert ? -sgn * off : sgn * off; // 오른쪽 차선이면 + (일방통행은 방향만 봄)
       RULE.wrong = right < -1.2 ? RULE.wrong + dt : 0;
       if (RULE.wrong > 2.2 && G.tt > (RULE.wcd || 0)) { RULE.wrong = 0; RULE.wcd = G.tt + 8; violation('wrong', vh.x, vh.z); }
     } else RULE.wrong = 0;

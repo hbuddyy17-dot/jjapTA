@@ -21,6 +21,7 @@ function curTarget() {
   return null;
 }
 function gpsPath(from, to) {
+  const r = typeof gridRoute === 'function' && gridRoute(from, to, pl.mode === 'drive'); if (r) return r;
   const pts = [[from.x, from.z]]; let x = from.x, z = from.z;
   for (let i = 0; i < 16; i++) { const t = navTarget(x, z, to.x, to.z); pts.push(t); if (Math.hypot(t[0] - to.x, t[1] - to.z) < 1) break; x = t[0]; z = t[1]; }
   return pts;
@@ -34,6 +35,7 @@ function drawBase(g, scale) {
   g.strokeStyle = '#7a8496'; g.lineWidth = 14; g.beginPath();
   for (let k = -3; k <= 2; k++) { const p = RC(k); g.moveTo(p, -200); g.lineTo(p, 192); g.moveTo(-200, p); g.lineTo(200, p); }
   g.stroke();
+  if (typeof drawRoadMarks === 'function') drawRoadMarks(g);
 }
 function dot(g, x, z, r, col, ring) { g.fillStyle = col; g.beginPath(); g.arc(x, z, r, 0, TAU); g.fill(); if (ring) { g.strokeStyle = '#fff'; g.lineWidth = r * .35; g.stroke(); } }
 function drawBlips(g, s) {
