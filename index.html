@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>클린 시티</title>
+<meta name="claude:search" content="클린 시티는 법규를 지킬수록 보상받는 3D 오픈월드 코미디 게임 프로토타입이다. 남매 두 주인공을 전환하며 걷고 운전하고, 치킨 배달·택시·주차 시험 같은 일감과 1막 스토리 임무를 진행한다. 목격자가 있을 때만 단속되는 경찰 추격, 시민톡 폰 앱, 라디오 3채널, 낮밤과 비가 있는 다섯 구역의 도시. 합법 버전 오픈월드 운전 게임.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head><body class="wlk">
+<!-- HUD -->
+<div class="p" id="trust">
+  <div id="who"></div>
+  <div id="ts"></div><div id="tn"></div><div id="bar"><div id="tb"></div></div>
+  <div id="mo"></div>
+  <div id="eb"><div id="ef"></div></div>
+  <div id="want" hidden></div>
+</div>
+<div class="p" id="mis"><b id="m1"></b><div id="m2"></div></div>
+<div id="mmw"><canvas id="mm" width="240" height="240"></canvas></div>
+<div id="loc"></div>
+<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="sw" aria-label="캐릭터 전환">전환</button></div>
+<div class="p" id="spd"><div><span id="kmh">0</span> <small>km/h</small></div><div id="lim">50</div><div id="fe"></div></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="sub" aria-live="polite"></div>
+<div id="banner"><div id="bn1"></div><div id="bn2"></div></div>
+<div id="bubble"></div>
+<div id="dlg"><div id="dn"></div><div id="dt"></div><div id="dc"></div></div>
+<div id="acts"><button data-a="wave">손 흔들기</button><button data-a="dance">춤추기</button><button data-a="stretch">기지개</button><button data-a="workout">운동하기</button><button data-a="photo">사진 찍기</button></div>
+<button class="ab" id="acb">행동</button><button class="ab" id="jump">점프</button><button class="ab" id="run">달리기</button><button class="ab" id="act" disabled>-</button>
+<div id="stick" aria-label="이동 스틱"><span style="left:12px">‹</span><span style="right:12px">›</span><div id="knob"></div></div>
+<button class="pd" id="brk">브레이크</button><button class="pd" id="gas">가속</button><button class="pd" id="auto" aria-pressed="false">자동 끔</button><button class="pd" id="rad">라디오</button>
+<div id="fade"></div>
+
+<!-- 폰 -->
+<div id="phone" hidden>
+  <div id="pbox">
+    <div id="phead"><button id="pback" aria-label="뒤로">‹</button><b id="ptitle">클린폰</b><button id="pclose" aria-label="닫기">✕</button></div>
+    <div id="pbody"></div>
+  </div>
+</div>
+
+<!-- 임무 실패 -->
+<div id="fail" hidden><div><h2>임무 실패</h2><p id="failr"></p><button id="retry">다시 시도</button><button id="giveup" class="ghost">포기하기</button></div></div>
+
+<!-- 타이틀 -->
+<div id="ov"><div>
+  <h1>클린 시티</h1>
+  <p class="tag">착하게 살면 돈이 되는 도시</p>
+  <p>걷고, 운전하고, 배달하고, 신호를 지키세요. 목격자가 있으면 단속, 경찰이 보면 칭찬 스티커.</p>
+  <p class="keys">스틱 = 이동 · 화면 드래그 = 시점 · 노란 버튼 = 상호작용<br>키보드: WASD 이동, E 상호작용, Shift 달리기, 스페이스 점프/브레이크, Tab 전환, P 폰, R 라디오</p>
+  <div id="ovb"><button id="go">새로 시작</button><button id="cont" class="ghost" hidden>이어하기</button></div>
+  <p id="ovmsg"></p>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>if(!window.THREE)document.getElementById('ovmsg').textContent='3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'</script>
+<script src="js/config.js"></script>
+<script src="js/core.js"></script>
+<script src="js/world.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/traffic.js"></script>
+<script src="js/people.js"></script>
+<script src="js/player.js"></script>
+<script src="js/police.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/missions.js"></script>
+<script src="js/jobs.js"></script>
+<script src="js/phone.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body></html>
