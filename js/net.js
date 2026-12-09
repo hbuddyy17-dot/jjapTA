@@ -151,7 +151,7 @@ function netBadge() {
   if (!NET.state) { e.hidden = true; return; }
   e.hidden = false;
   const n = [...NET.peers.values()].filter(o => !o.hide).length + 1;
-  e.textContent = NET.state === 'wait' ? '멀티 연결 중…' : NET.state === 'off' ? '혼자 플레이 · 멀티 연결 안 됨' : NET.on ? (n > 1 ? '접속 ' + n + '명 · 같은 도시' : '접속 1명 (나만)') : '멀티 재연결 중…';
+  e.textContent = NET.state === 'wait' ? '멀티 연결 중…' : NET.state === 'off' ? '혼자 플레이 · 멀티 연결 안 됨' : NET.on ? (n > 1 ? '접속 ' + n + '명 · 같은 도시' : '접속 1명 (나만)') + (NET.kind === 'p2p' ? ' · 방 ' + (NET.roomName || '') : '') : '멀티 재연결 중…';
   e.classList.toggle('live', NET.on && n > 1);
   $('#chatb').hidden = !NET.on;
 }
@@ -162,13 +162,15 @@ function netBlips(g, s) {
 }
 // 폰 「접속자」 앱
 function appNet(b) {
-  const why = '<div class="row"><h4>친구랑 같은 도시에 있으려면</h4><p>멀티플레이 방에는 <b>로그인한 상태로, 게임 주인에게 직접 초대받은 사람</b>만 들어올 수 있어요. 「링크가 있는 누구나」 공개 링크로 들어오면 게임은 되지만 혼자 플레이가 돼요.</p><p>주인: 공유 메뉴에서 친구를 이메일로 초대 → 친구: 그 이메일 계정으로 Claude에 로그인해서 링크 열기</p></div>';
+  const why = NET.kind === 'p2p'
+    ? `<div class="row"><h4>방: ${esc(NET.roomName || '')}</h4><p>이 주소로 들어온 사람은 모두 같은 도시예요. 가입·서버 없이 브라우저끼리 직접 연결돼요(P2P).</p><p>친구끼리만 놀려면 주소 끝에 <b>?room=우리방이름</b>을 붙여서 같이 들어오세요.</p><p style="font-size:12px">회사·학교 와이파이처럼 막힌 네트워크에선 연결이 안 될 수 있어요. 그럴 땐 휴대폰 데이터로 해 보세요.</p></div>`
+    : '<div class="row"><h4>친구랑 같은 도시에 있으려면</h4><p>Claude 안에서 연 화면은 <b>로그인한 상태로, 게임 주인에게 직접 초대받은 사람</b>끼리만 멀티가 돼요. 공개 링크 방문자는 혼자 플레이예요.</p><p>누구나 같이 하려면 Claude 밖에 올린 게임 주소로 들어오세요(가입 없는 P2P 멀티).</p></div>';
   if (NET.state === 'wait') { b.innerHTML = '<p class="row">멀티플레이에 연결하는 중이에요…</p>' + why; return; }
   if (!NET.room) { b.innerHTML = '<p class="row"><b>이 화면은 멀티플레이 방에 들어가지 못했어요.</b> 지금은 혼자 플레이 중이에요.</p>' + why; return; }
   const me = cur();
   const rows = [`<div class="row"><b style="color:${esc(netCol(NET.me || 'me'))}">● ${esc(pl.cfg.name)}</b> (나) · ${esc($('#loc').textContent.split(' · ')[0])}</div>`];
   for (const o of NET.peers.values()) if (!o.hide) rows.push(`<div class="row"><b style="color:${esc(o.col)}">● ${esc(o.name)}</b> · ${Math.round(Math.hypot(o.x - me.x, o.z - me.z))}m · ${o.m === 'drive' ? '운전 중' : o.m === 'bus' ? '버스' : o.m === 'swim' ? '수영 중' : '걷는 중'}${o.star ? ' · <span style="color:#e0457b">수배 ★' + o.star + '</span>' : ''}</div>`);
-  if (NET.peers.size === 0 || [...NET.peers.values()].every(o => o.hide)) rows.push(why);
+  if (NET.kind === 'p2p' || NET.peers.size === 0 || [...NET.peers.values()].every(o => o.hide)) rows.push(why);
   b.innerHTML = rows.join('') + '<h4 style="margin:14px 0 6px">한마디 기록</h4>'
     + (NET_LOG.length ? NET_LOG.slice().reverse().map(m => `<div class="post"><b>${esc(m.n)}</b> <small>${esc(m.at)}</small><br>${esc(m.t)}</div>`).join('') : '<p style="color:#6b7080">아직 없어요. 💬 버튼이나 T 키로 한마디!</p>')
     + '<p style="color:#6b7080;font-size:13px;margin-top:12px">다른 플레이어의 위치·탈것·몸짓·한마디가 공유돼요. 임무·돈·시간·교통은 각자 따로예요.</p>';
@@ -194,11 +196,62 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyT' && !e.repeat && NET.on && G.started && !dlg && $('#phone').hidden && $('#chat').hidden) { e.preventDefault(); netChatOpen(); }
 });
 
-// 접속
+// ===== 접속 =====
+// ① Claude 아티팩트 안: 플랫폼 room 기능 (초대받은 로그인 사용자끼리)
+// ② 그 밖(GitHub Pages 등 일반 웹): Trystero P2P — 무료·가입 없음. 공개 Nostr 릴레이로 서로를 찾고, 게임 데이터는 브라우저끼리 직접 주고받음
+const NET_APP = 'jjapta.cleancity.v1';
+function netRoomName() {
+  const q = new URLSearchParams(location.search).get('room') || (location.hash.match(/room=([^&]+)/) || [])[1] || '';
+  const r = decodeURIComponent(q).toLowerCase().replace(/[^a-z0-9가-힣_-]/g, '').slice(0, 24);
+  return r || 'city-1';
+}
+function netLoad(src) {
+  return new Promise((ok, no) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = no; document.head.append(e); });
+}
+// Trystero 방을 플랫폼 room과 같은 모양(presence·onPeers·onConnection)으로 감싸기
+async function netP2P() {
+  if (!window.Trystero) await netLoad('js/vendor/trystero.js');
+  const base = netRoomName(); let n = 0, tr = null, st = null;
+  const peers = new Map(), hs = [], cs = [], es = []; let mine = {}, on = false;
+  const fire = (joined, updated, left) => { const arr = [...peers.values()]; hs.forEach(h => h({ peers: arr, joined, updated, left })); };
+  const conn = c => { on = c; cs.forEach(h => h(c)); };
+  const mk = (id, v) => Object.freeze({ peer: id, by: null, isMe: false, sameTab: false, kind: 'viewer', guest: false, presence: v && typeof v === 'object' ? v : {}, updatedAt: Date.now() });
+  const drop = id => { const p = peers.get(id); if (p) { peers.delete(id); fire([], [], [p]); } };
+  const join = () => {
+    const name = n ? base + '-' + (n + 1) : base; NET.roomName = name;
+    tr = Trystero.joinRoom({ appId: NET_APP, identity: 'none', maxUsers: 16 }, name);
+    st = tr.makeUserState('p', null, { maxBytes: 2048 });
+    st.onChange((v, c) => {
+      if (c.self) return;
+      if (c.removed || !c.online || !v) return drop(c.userId);
+      const had = peers.has(c.userId), p = mk(c.userId, v); peers.set(c.userId, p); fire(had ? [] : [p], had ? [p] : [], []);
+    }, { replay: true });
+    tr.onUserLeave(c => drop(c.userId));
+    tr.onError(e => {
+      // 방이 꽉 차면 다음 방(city-1-2, -3 …)으로
+      if (e && e.code === 'room-full' && peers.size === 0 && n < 8) { n++; const old = tr; tr = null; old.leave().catch(() => {}); join(); if (Object.keys(mine).length) st.set(mine).catch(() => {}); }
+    });
+    tr.ready.then(() => conn(true), () => conn(true));
+    setTimeout(() => { if (!on) conn(true); }, 4000);
+  };
+  join();
+  addEventListener('pagehide', () => { try { tr && tr.leave(); } catch (e) {} });
+  return {
+    presence(patch) { mine = Object.assign({}, mine, patch); return st ? st.set(mine) : Promise.resolve(); },
+    onPeers(h) { hs.push(h); setTimeout(() => fire([...peers.values()], [], []), 0); return () => {}; },
+    onConnection(h, err) { cs.push(h); if (err) es.push(err); setTimeout(() => h(on), 0); return () => {}; },
+  };
+}
 async function netInit() {
-  if (!window.claude || typeof window.claude.use !== 'function') return;
+  let room = null;
   NET.state = 'wait'; netBadge();
-  let room = null; try { room = await window.claude.use('room'); } catch (e) { room = null; }
+  if (window.claude && typeof window.claude.use === 'function') {
+    NET.kind = 'claude';
+    try { room = await window.claude.use('room'); } catch (e) { room = null; }
+  } else {
+    NET.kind = 'p2p';
+    try { room = await netP2P(); } catch (e) { room = null; }
+  }
   if (!room) { NET.state = 'off'; netBadge(); return; }
   NET.room = room; NET.state = 'room'; netBadge();
   const dead = () => { NET.on = false; NET.room = null; NET.state = 'off'; netBadge(); };
