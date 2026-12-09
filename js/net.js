@@ -70,6 +70,23 @@ function netApply(o, peer) {
   o.tx = netNum(p.x, -400, 400); o.tz = netNum(p.z, -400, 400); o.ty = netNum(p.y, -2, 6); o.th = netNum(p.h, -1e4, 1e4); o.v = netNum(p.v, -10, 60);
   netBody(o, netNum(p.c, 0, CHARS.length - 1) | 0);
   if (o.fresh) { o.x = o.tx; o.z = o.tz; o.y = o.ty; o.h = o.th; o.fresh = false; }
+  // 보낸 쪽 시각(t)이 있으면 스냅샷 보간: 조금 과거를 두 스냅샷 사이로 매끄럽게 그림 (도착 간격이 들쭉날쭉해도 안 떨림)
+  const st = Number(p.t), now = performance.now();
+  if (Number.isFinite(st) && st > 0) {
+    const B = o.buf || (o.buf = []), last = B[B.length - 1];
+    if (!last || st > last.t) {
+      const off = st - now; o.off = o.off === undefined || off > o.off ? off : o.off + (off - o.off) * .02;
+      if (last) {
+        const gap = st - last.t;
+        if (gap < 1000) o.iv = o.iv ? o.iv + (gap - o.iv) * .2 : gap;
+        // 오래 멈췄다 움직이기 시작: 직전 위치를 방금 시각으로 한 번 더 넣어 갑자기 미끄러지지 않게
+        else B.push({ t: st - Math.min(o.iv || 150, 300), x: last.x, z: last.z, y: last.y, h: last.h, v: 0 });
+        if (Math.hypot(o.tx - last.x, o.tz - last.z) > 40) B.length = 0;   // 순간이동(택시·리스폰 등)
+      }
+      B.push({ t: st, x: o.tx, z: o.tz, y: o.ty, h: o.th, v: o.v });
+      if (B.length > 30) B.splice(0, B.length - 30);
+    }
+  }
   // 몸짓
   const em = p.em; if (em && typeof em === 'object' && em.s !== o.emSeq) { const first = o.emSeq === -1; o.emSeq = em.s; if (!first && AN[em.a] && Date.now() - netNum(em.t, 0, 9e15) < 8000) { o.an = em.a; o.at = AN[em.a]; } }
   // 한마디
@@ -87,20 +104,33 @@ function netUpdate(dt) {
   const list = [...NET.peers.values()].filter(o => !o.hide && o.p).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z));
   for (const o of NET.peers.values()) {
     if (o.hide || !o.p) { if (o.p) o.p.g.visible = false; for (const k in o.vehs) o.vehs[k].g.visible = false; o.tag.s.visible = o.say.s.visible = false; continue; }
-    const k = Math.min(1, dt * 8), fx = Math.sin(o.th) * o.v * .1, fz = Math.cos(o.th) * o.v * .1;
-    if (Math.hypot(o.tx - o.x, o.tz - o.z) > 40) { o.x = o.tx; o.z = o.tz; }
-    o.x += (o.tx + fx - o.x) * k; o.z += (o.tz + fz - o.z) * k; o.y += (o.ty - o.y) * k; o.h += angDiff(o.th, o.h) * k;
+    let sp = Math.abs(o.v);
+    if (o.buf && o.buf.length) {
+      const B = o.buf, D = clamp((o.iv || 150) * 1.6 + 60, 140, 700), rt = performance.now() + o.off - D;
+      while (B.length > 2 && B[1].t <= rt) B.shift();
+      let x, z, y, h;
+      if (rt <= B[0].t || B.length === 1) { const a = B[B.length === 1 ? 0 : 0]; ({ x, z, y, h } = a); sp = B.length === 1 ? 0 : Math.abs(a.v); if (B.length === 1 && o.m === 'drive' && rt > a.t) { const e = Math.min(rt - a.t, 250) / 1000; x += Math.sin(a.h) * a.v * e; z += Math.cos(a.h) * a.v * e; } }
+      else if (rt <= B[1].t) { const a = B[0], b = B[1], f = (rt - a.t) / Math.max(1, b.t - a.t); x = lerp(a.x, b.x, f); z = lerp(a.z, b.z, f); y = lerp(a.y, b.y, f); h = a.h + angDiff(a.h, b.h) * f; sp = Math.hypot(b.x - a.x, b.z - a.z) / Math.max(.05, (b.t - a.t) / 1000); }
+      else { const a = B[1]; ({ x, z, y, h } = a); sp = 0; if (o.m === 'drive') { const e = Math.min(rt - a.t, 250) / 1000; x += Math.sin(a.h) * a.v * e; z += Math.cos(a.h) * a.v * e; sp = Math.abs(a.v); } B.shift(); }
+      if (Math.hypot(x - o.x, z - o.z) > 40) { o.x = x; o.z = z; }
+      const k = Math.min(1, dt * 20); o.x += (x - o.x) * k; o.z += (z - o.z) * k; o.y += (y - o.y) * k; o.h += angDiff(o.h, h) * k;
+    } else {
+      const k = Math.min(1, dt * 8), fx = Math.sin(o.th) * o.v * .1, fz = Math.cos(o.th) * o.v * .1;
+      if (Math.hypot(o.tx - o.x, o.tz - o.z) > 40) { o.x = o.tx; o.z = o.tz; }
+      o.x += (o.tx + fx - o.x) * k; o.z += (o.tz + fz - o.z) * k; o.y += (o.ty - o.y) * k; o.h += angDiff(o.h, o.th) * k;
+    }
+    o.sp = o.sp === undefined ? sp : o.sp + (sp - o.sp) * Math.min(1, dt * 6);
     const d = Math.hypot(o.x - me.x, o.z - me.z), vis = list.indexOf(o) < 16 && d < 260;
     const veh = o.m === 'drive' ? netVeh(o, o.vt) : null;
     for (const t in o.vehs) o.vehs[t].g.visible = vis && o.vehs[t] === veh;
     o.p.g.visible = vis && (o.m === 'walk' || o.m === 'swim' || (o.m === 'drive' && !veh));
     if (veh && vis) {
       veh.g.position.set(o.x, 0, o.z); veh.g.rotation.y = o.h;
-      veh.wheels.forEach(w => w.rotation.x += o.v * dt / veh.wr); veh.tail.emissiveIntensity = Math.abs(o.v) < 1 ? 2 : .5;
+      veh.wheels.forEach(w => w.rotation.x += Math.sign(o.v || 1) * o.sp * dt / veh.wr); veh.tail.emissiveIntensity = o.sp < 1 ? 2 : .5;
       if (o.vt === 'scooter') veh.g.rotation.z = 0;
     }
     if (o.p.g.visible) {
-      o.p.g.position.set(o.x, o.m === 'swim' ? -1.1 : o.y, o.z); o.p.g.rotation.y = o.h; pose(o.p, o.y > .1 ? 0 : Math.abs(o.v), dt);
+      o.p.g.position.set(o.x, o.m === 'swim' ? -1.1 : o.y, o.z); o.p.g.rotation.y = o.h; pose(o.p, o.y > .1 ? 0 : (o.sp < .3 ? 0 : o.sp), dt);
       if (o.m === 'swim') { const a = G.tt * 5; o.p.arms[0].rotation.x = Math.sin(a) * 2.5; o.p.arms[1].rotation.x = Math.sin(a + Math.PI) * 2.5; }
       else if (o.at > 0) {
         o.at -= dt; const t = o.at, A = o.p.arms, a = o.an;
@@ -120,7 +150,7 @@ function netUpdate(dt) {
     // 부딪히면 나만 살짝 밀려남 (서로의 화면에서 각자 처리)
     if (vis && o.m !== 'bus' && pl.mode !== 'bus' && d < 8 && d > .01) {
       const r = (veh ? (o.vt === 'scooter' ? 1 : 2.1) : .45) + (pl.mode === 'drive' ? (pl.veh.type === 'scooter' ? 1 : 2.1) : .45);
-      if (d < r) { const k2 = (r - d) / d; me.x += (me.x - o.x) * k2; me.z += (me.z - o.z) * k2; if (pl.mode === 'drive' && Math.abs(me.v) > 3) me.v *= .5; }
+      if (d < r) { const push = Math.min(r - d, dt * (pl.mode === 'drive' ? 8 : 2)) / d; me.x += (me.x - o.x) * push; me.z += (me.z - o.z) * push; if (pl.mode === 'drive' && Math.abs(me.v) > 3) me.v *= .5; }
     }
   }
   netSend(dt);
@@ -135,7 +165,7 @@ function netSend(dt) {
   if (pl.at > 0 && pl.an && (!NET.em || NET.em.a !== pl.an || NET.em.end < G.tt)) { NET.em = { s: ++NET.seq, a: pl.an, t: Date.now() }; NET.em.end = G.tt + pl.at; }
   if (NET.em) st.em = { s: NET.em.s, a: NET.em.a, t: NET.em.t };
   if (NET.msg) st.say = NET.msg;
-  const key = JSON.stringify(st); if (key === NET.last) return; NET.last = key;
+  const key = JSON.stringify(st); if (key === NET.last) return; NET.last = key; st.t = Math.round(performance.now());
   NET.room.presence(st).catch(() => {});
 }
 
