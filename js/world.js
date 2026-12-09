@@ -4,7 +4,7 @@
 const skyC = cv(2, 256, () => {}), skyG = skyC.getContext('2d'), skyT = new T.CanvasTexture(skyC);
 skyT.encoding = T.sRGBEncoding; sc.background = skyT; sc.fog = new T.Fog(0xe8c9a4, 70, 430);
 const hemi = new T.HemisphereLight(0xbcd4ff, 0x6b5a48, .8); sc.add(hemi);
-const sun = new T.DirectionalLight(0xffd3a0, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
+const sun = new T.DirectionalLight(0xffd3a0, 1.9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -80, right: 80, top: 80, bottom: -80, near: 1, far: 320 }); sun.shadow.bias = -.0006; sc.add(sun, sun.target);
 const SKY = [[0, '#060a1a', '#141b36'], [4.5, '#0e1430', '#2a2c50'], [6, '#2a3a78', '#e9967a'], [7.5, '#5b8fd0', '#f4d3a8'], [12, '#3a7bd5', '#cfe6ff'],
   [16.5, '#4a82c8', '#f2d2a2'], [18.3, '#3a3f86', '#ff9a5c'], [19.6, '#1b1f4a', '#7a4a6a'], [21, '#070b1c', '#1a2142'], [24, '#060a1a', '#141b36']];
@@ -36,7 +36,7 @@ function updateSky(h, rain) {
 const asph = '#2f333c';
 const grass = add(new T.PlaneGeometry(2400, 2400).rotateX(-Math.PI / 2), MW(0x6f8f5a, { roughness: 1 }), 0, -.06, 0, sc, false); grass.receiveShadow = true;
 const base = add(new T.PlaneGeometry(400, 392).rotateX(-Math.PI / 2), MW(asph, { roughness: .95 }), 0, 0, -4, sc, false); base.receiveShadow = true;
-const laneT = tex(cv(64, 64, (g, w, h) => {
+const laneT = tex(cvx(64, 64, 4, (g, w, h) => {
   g.fillStyle = asph; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 220; i++) { g.fillStyle = 'rgba(255,255,255,' + rnd(.03, .08) + ')'; g.fillRect(rnd(0, w), rnd(0, h), 1.5, 1.5); }
   g.fillStyle = '#e6e6e6'; g.fillRect(3, 0, 2, h); g.fillRect(w - 5, 0, 2, h); g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, 0, 2, h / 2);
@@ -52,7 +52,7 @@ const plateM = MW(asph, { roughness: .95 });
 const plates = new T.InstancedMesh(new T.PlaneGeometry(14, 14).rotateX(-Math.PI / 2), plateM, 36);
 IX.forEach((p, i) => { D.position.set(p[0], .04, p[1]); D.rotation.set(0, 0, 0); D.updateMatrix(); plates.setMatrixAt(i, D.matrix); });
 plates.receiveShadow = true; sc.add(plates);
-const zebra = tex(cv(64, 16, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = '#ececec'; g.fillRect(i * 8 + 1, 0, 5, h); } }), 1, 1);
+const zebra = tex(cvx(64, 16, 4, (g, w, h) => { for (let i = 0; i < 8; i++) { g.fillStyle = '#ececec'; g.fillRect(i * 8 + 1, 0, 5, h); } }), 1, 1);
 const cw = new T.InstancedMesh(new T.PlaneGeometry(14, 3).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ map: zebra, transparent: true, opacity: .92 }), 144);
 let n = 0;
 IX.forEach(p => [[0, 9], [0, -9], [9, 0], [-9, 0]].forEach(o => {
@@ -80,7 +80,7 @@ function wallMat(base, style, lit = .22) {
       if (style === 'apt' && !em) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(i * 16 + 1, j * 16 + 13, 14, 2); }
     }
   };
-  const m = new T.MeshStandardMaterial({ map: tex(cv(64, 128, draw(0)), 1, 1), emissiveMap: tex(cv(64, 128, draw(1)), 1, 1), emissive: 0xffffff, emissiveIntensity: 0, roughness: style === 'glass' ? .4 : .85, metalness: style === 'glass' ? .25 : 0 });
+  const m = new T.MeshStandardMaterial({ map: tex(cvx(64, 128, 4, draw(0)), 1, 1), emissiveMap: tex(cvx(64, 128, 4, draw(1)), 1, 1), emissive: 0xffffff, emissiveIntensity: 0, roughness: style === 'glass' ? .4 : .85, metalness: style === 'glass' ? .25 : 0 });
   WALLS.push(m); return m;
 }
 const roofM = MW(0x555a63, { roughness: .9 });
@@ -92,8 +92,8 @@ function bld(x, z, w, h, d, m, rm = roofM, y0 = .25) {
 }
 // 간판 (도로 쪽을 보게 rot 지정)
 function sign(text, bg, x, y, z, rot, w = 4.2, fg = '#fff') {
-  const tx = new T.CanvasTexture(cv(256, 96, (g, W, Hh) => { g.fillStyle = bg; g.fillRect(0, 0, W, Hh); g.fillStyle = fg; g.font = '700 44px "Noto Sans KR",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, Hh / 2, W - 16); }));
-  tx.encoding = T.sRGBEncoding; const m = new T.Mesh(new T.PlaneGeometry(w, w * .38), new T.MeshBasicMaterial({ map: tx, toneMapped: false }));
+  const tx = new T.CanvasTexture(cvx(256, 96, 2, (g, W, Hh) => { g.fillStyle = bg; g.fillRect(0, 0, W, Hh); g.fillStyle = fg; g.font = '700 44px "Noto Sans KR",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, W / 2, Hh / 2, W - 16); }));
+  crisp(tx); const m = new T.Mesh(new T.PlaneGeometry(w, w * .38), new T.MeshBasicMaterial({ map: tx, toneMapped: false }));
   m.position.set(x, y, z); m.rotation.y = rot; sc.add(m); return m;
 }
 // 옥상 광고판 (능청 광고)
@@ -102,11 +102,11 @@ const ADS = [['신호 지키면 피부가 좋아져요', '클린시 보건소', 
 let adI = 0;
 function billboard(x, y, z, rot) {
   const a = ADS[adI++ % ADS.length];
-  const tx = new T.CanvasTexture(cv(512, 192, (g, W, Hh) => {
+  const tx = new T.CanvasTexture(cvx(512, 192, 2, (g, W, Hh) => {
     g.fillStyle = a[2]; g.fillRect(0, 0, W, Hh); g.fillStyle = '#fff'; g.textAlign = 'center';
     g.font = '900 52px "Noto Sans KR",sans-serif'; g.fillText(a[0], W / 2, 92, W - 30); g.font = '700 32px "Noto Sans KR",sans-serif'; g.fillStyle = 'rgba(255,255,255,.8)'; g.fillText('— ' + a[1], W / 2, 150);
   }));
-  tx.encoding = T.sRGBEncoding;
+  crisp(tx);
   const m = new T.Mesh(new T.PlaneGeometry(16, 6), new T.MeshBasicMaterial({ map: tx, toneMapped: false, side: T.DoubleSide }));
   m.position.set(x, y, z); m.rotation.y = rot; sc.add(m);
 }

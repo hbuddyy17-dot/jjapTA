@@ -9,7 +9,11 @@ const RC = k => (k + .5) * P;                 // 도로 중심 좌표 (k = -3..2
 const KN = v => clamp(Math.round(v / P - .5), -3, 2); // 좌표 → 가장 가까운 도로 번호
 const blockOf = v => clamp(Math.round(v / P), -2, 2);
 const cv = (w, h, f) => { const c = document.createElement('canvas'); c.width = w; c.height = h; f(c.getContext('2d'), w, h); return c; };
-const tex = (c, rx, ry) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 4; t.encoding = T.sRGBEncoding; return t; };
+// 고해상도 캔버스: 논리 크기(w,h)로 그리되 실제 픽셀은 s배 → 글자·창문·차선이 또렷하게
+const cvx = (w, h, s, f) => { const c = document.createElement('canvas'); c.width = w * s; c.height = h * s; const g = c.getContext('2d'); g.scale(s, s); f(g, w, h); return c; };
+let ANISO = 0; // 비스듬히 볼 때 흐려지지 않게 (기기 최대 이방성 필터)
+const crisp = t => { if (!ANISO) ANISO = Math.min(16, ren.capabilities.getMaxAnisotropy() || 1); t.anisotropy = ANISO; t.encoding = T.sRGBEncoding; return t; };
+const tex = (c, rx, ry) => { const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(rx, ry); return crisp(t); };
 const M = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c }, o));
 const MWC = new Map(); // 정적 월드용 재질 캐시 (같은 색은 같은 재질 → 합치기 쉬움)
 const MW = (c, o) => { const k = c + JSON.stringify(o || {}); if (!MWC.has(k)) MWC.set(k, M(c, o)); return MWC.get(k); };

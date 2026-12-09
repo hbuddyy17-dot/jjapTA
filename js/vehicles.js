@@ -3,8 +3,8 @@
 const ALLV = []; // 모든 탈것
 
 function textPlate(text, bg, fg = '#161c30') {
-  const t = new T.CanvasTexture(cv(128, 48, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '900 30px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 1); }));
-  t.encoding = T.sRGBEncoding; return new T.MeshBasicMaterial({ map: t });
+  const t = new T.CanvasTexture(cvx(128, 48, 3, (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.font = '900 30px "Noto Sans KR",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 1); }));
+  crisp(t); return new T.MeshBasicMaterial({ map: t });
 }
 const WHEEL_G = new T.CylinderGeometry(.36, .36, .26, 14).rotateZ(Math.PI / 2), WHEEL_M = M(0x15171b, { roughness: .8 });
 const GLASS_M = M(0x151b26, { metalness: .85, roughness: .12 });
@@ -27,7 +27,7 @@ function vehMesh(type, color) {
   }
   const bm = M(color, { metalness: .5, roughness: .35 });
   if (type === 'bus') {
-    const bt = tex(cv(64, 32, (c, w, h) => { c.fillStyle = '#2f9e5b'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2533'; c.fillRect(0, 4, w, 13); c.fillStyle = '#f4f4f4'; c.fillRect(0, 22, w, 3); }), 3, 1);
+    const bt = tex(cvx(64, 32, 4, (c, w, h) => { c.fillStyle = '#2f9e5b'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2533'; c.fillRect(0, 4, w, 13); c.fillStyle = '#f4f4f4'; c.fillRect(0, 22, w, 3); }), 3, 1);
     const sm = new T.MeshStandardMaterial({ map: bt, roughness: .5 });
     add(new T.BoxGeometry(W, 2.5, L), [sm, sm, bm, bm, bm, bm], 0, 1.75, 0, g);
     add(new T.PlaneGeometry(2.2, .5), textPlate('클린버스 1', '#1a2533', '#7ee081'), 0, 2.7, L / 2 + .02, g, false);

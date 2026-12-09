@@ -10,14 +10,14 @@ const netNum = (v, lo, hi, d = 0) => { v = Number(v); return Number.isFinite(v) 
 
 // 머리 위 글자판(이름표·말풍선) — 캔버스에 그려서 HTML로 끼어들 틈이 없음
 function netLabel(w, h) {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding;
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2; // 2배 해상도로 또렷하게
+  const t = crisp(new T.CanvasTexture(c));
   const s = new T.Sprite(new T.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
-  s.renderOrder = 10; s.userData.dyn = 1; sc.add(s); return { s, c, t, key: '' };
+  s.renderOrder = 10; s.userData.dyn = 1; sc.add(s); return { s, c, t, w, h, key: '' };
 }
 function netDrawTag(L, name, col, star, hurt) {
   const key = name + col + star + hurt; if (L.key === key) return; L.key = key;
-  const g = L.c.getContext('2d'), W = L.c.width, H = L.c.height; g.clearRect(0, 0, W, H);
+  const g = L.c.getContext('2d'), W = L.w, H = L.h; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
   g.font = '900 34px "Noto Sans KR",sans-serif'; const txt = name + (star ? '  ★' + star : '');
   const tw = Math.min(W - 8, g.measureText(txt).width + 34);
   g.fillStyle = 'rgba(14,18,30,.78)'; g.beginPath(); g.roundRect ? g.roundRect((W - tw) / 2, 6, tw, H - 12, 22) : g.rect((W - tw) / 2, 6, tw, H - 12); g.fill();
@@ -27,7 +27,7 @@ function netDrawTag(L, name, col, star, hurt) {
 }
 function netDrawSay(L, text) {
   if (L.key === text) return; L.key = text;
-  const g = L.c.getContext('2d'), W = L.c.width, H = L.c.height; g.clearRect(0, 0, W, H);
+  const g = L.c.getContext('2d'), W = L.w, H = L.h; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);
   g.font = '700 30px "Noto Sans KR",sans-serif';
   const tw = Math.min(W - 8, g.measureText(text).width + 36);
   g.fillStyle = '#fff'; g.beginPath(); g.roundRect ? g.roundRect((W - tw) / 2, 4, tw, H - 22, 18) : g.rect((W - tw) / 2, 4, tw, H - 22); g.fill();
