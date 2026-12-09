@@ -9,6 +9,7 @@
 <!-- HUD -->
 <div class="p" id="trust">
   <div id="who"></div>
+  <div id="net" hidden></div>
   <div id="ts"></div><div id="tn"></div><div id="bar"><div id="tb"></div></div>
   <div id="mo"></div>
   <div id="eb"><div id="ef"></div></div>
@@ -17,7 +18,7 @@
 <div class="p" id="mis"><b id="m1"></b><div id="m2"></div></div>
 <div id="mmw"><canvas id="mm" width="240" height="240"></canvas></div>
 <div id="loc"></div>
-<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="sw" aria-label="캐릭터 전환">전환</button></div>
+<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="sw" aria-label="캐릭터 전환">전환</button><button class="ab sm" id="chatb" aria-label="한마디 하기" hidden>💬</button></div>
 <div class="p" id="spd"><div><span id="kmh">0</span> <small>km/h</small></div><div id="lim">50</div><div id="fe"></div></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="sub" aria-live="polite"></div>
@@ -29,6 +30,7 @@
 <div id="stick" aria-label="이동 스틱"><span style="left:12px">‹</span><span style="right:12px">›</span><div id="knob"></div></div>
 <button class="pd" id="brk">브레이크</button><button class="pd" id="gas">가속</button><button class="pd" id="auto" aria-pressed="false">자동 끔</button><button class="pd" id="rad">라디오</button>
 <div id="fade"></div>
+<form id="chat" hidden><input id="chatin" maxlength="40" autocomplete="off" enterkeyhint="send" placeholder="같은 도시 사람들에게 한마디 (40자)"><button type="submit">보내기</button><button type="button" id="chatx" class="ghost" aria-label="닫기">✕</button></form>
 
 <!-- 폰 -->
 <div id="phone" hidden>
@@ -73,4 +75,5 @@
 <script src="js/phone.js"></script>
 <script src="js/hud.js"></script>
 <script src="js/main.js"></script>
+<script src="js/net.js"></script>
 </body></html>

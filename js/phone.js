@@ -2,7 +2,7 @@
 // phone.js — 클린폰: 시민톡·지도(목적지 찍기)·임무·일감·연락처·프로필·설정. 폰을 여는 동안 게임은 멈춥니다.
 const APPS = [
   ['talk', '시민톡', '톡', '#e0457b'], ['map', '지도', '◎', '#2e7d32'], ['mis', '임무', '!', '#c8321f'],
-  ['jobs', '일감', '₩', '#b8860b'], ['ppl', '연락처', '☎', '#1f6fb2'], ['me', '프로필', '★', '#6b2fa0'], ['set', '설정', '⚙', '#455a64'],
+  ['jobs', '일감', '₩', '#b8860b'], ['ppl', '연락처', '☎', '#1f6fb2'], ['me', '프로필', '★', '#6b2fa0'], ['net', '접속자', '👥', '#0f8b8d'], ['set', '설정', '⚙', '#455a64'],
 ];
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 let papp = null;
@@ -21,7 +21,7 @@ function showApp(a) {
       + `<p style="margin-top:16px;color:#6b7080;font-size:13px">${esc(DOW[dow()])}요일 · ${G.rain > .3 ? '비' : '맑음'} · 다음 운영비 정산: 월요일 09:00 (${won(CFG.rent * DIFF[G.diff].rent)})</p>`;
     b.querySelectorAll('[data-app]').forEach(e => e.onclick = () => showApp(e.dataset.app)); return;
   }
-  ({ talk: appTalk, map: appMap, mis: appMis, jobs: appJobs, ppl: appPpl, me: appMe, set: appSet })[a](b);
+  ({ talk: appTalk, map: appMap, mis: appMis, jobs: appJobs, ppl: appPpl, me: appMe, set: appSet, net: (x => appNet(x)) })[a](b);
 }
 function appTalk(b) {
   G.unread = 0;

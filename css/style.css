@@ -132,3 +132,10 @@ body.drv #act{width:84px;height:44px;border-radius:22px;right:calc(18px + var(--
  #trust{padding:6px 10px}#tn{display:none}
 }
 @media (prefers-reduced-motion:reduce){#want{animation:none}#banner{transition:none}}
+
+/* 멀티플레이 */
+#net{margin-top:4px;font-size:11px;font-weight:700;color:var(--sub)}#net.live{color:#7ee081}
+#chat{position:fixed;left:50%;bottom:calc(150px + var(--sbm));transform:translateX(-50%);display:flex;gap:6px;width:min(520px,calc(100vw - 24px));z-index:40;background:rgba(14,18,30,.9);padding:8px;border-radius:16px;border:2px solid var(--line)}
+#chat input{flex:1;min-width:0;font:500 16px 'Noto Sans KR',sans-serif;padding:8px 10px;border-radius:10px;border:0}
+#chat button{font:700 14px 'Noto Sans KR',sans-serif;border:0;border-radius:10px;padding:0 12px;background:#ff7a3d;color:#fff}
+#chat button.ghost{background:transparent;color:#fff}

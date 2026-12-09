@@ -180,7 +180,7 @@ let last = performance.now();
   requestAnimationFrame(loop);
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   step(dt);
-  if (G.started) { updateHUD(dt); drawMini(); updateBubble(dt); tickNotices(dt); }
+  if (G.started) { if (typeof netUpdate === 'function') netUpdate(dt); updateHUD(dt); drawMini(); updateBubble(dt); tickNotices(dt); }
   else { cam.position.x = 20 + Math.sin(now / 6000) * 30; cam.lookAt(28, 0, -80); updateTime(dt * 0); animWorld(dt); }
   ren.render(sc, cam);
 })(last);

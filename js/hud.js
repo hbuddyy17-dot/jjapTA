@@ -43,6 +43,7 @@ function drawBlips(g, s) {
   if (G.flags.delivery && !JOB.s) dot(g, NPC.owner.x, NPC.owner.z, 4 * s, '#c8321f');
   for (const v of AIV) if (v.ai.cop && (v.ai.chase || Math.hypot(v.x - pl.x, v.z - pl.z) < 120)) dot(g, v.x, v.z, (v.ai.chase ? 6 : 4) * s, v.ai.chase && Math.floor(G.tt * 4) % 2 ? '#ff3b30' : '#4aa3ff');
   if (BUS) dot(g, BUS.x, BUS.z, 4 * s, '#2f9e5b');
+  if (typeof netBlips === 'function') netBlips(g, s);
   const t = curTarget(); if (t) dot(g, t.x, t.z, 8 * s, t.c, 1);
 }
 const mm = $('#mm').getContext('2d');
