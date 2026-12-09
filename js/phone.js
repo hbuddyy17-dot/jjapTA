@@ -75,7 +75,7 @@ function appSet(b) {
   <div class="row"><h4>난이도</h4><p>범칙금·제한시간·운영비가 달라져요</p>${seg('diff', Object.keys(DIFF).map(k => [k, DIFF[k].name]))}</div>
   <div class="row"><h4>자막 크기</h4>${seg('sb', [[.9, '작게'], [1, '보통'], [1.25, '크게'], [1.5, '아주 크게']])}</div>
   <div class="row"><h4>소리</h4>${seg('vol', [[0, '끔'], [.4, '작게'], [.8, '보통'], [1, '크게']])}</div>
-  <div class="row"><h4>그래픽</h4><p>저사양 기기라면 '가볍게'</p>${seg('q', [[0, '가볍게'], [1, '보통']])}</div>
+  <div class="row"><h4>그래픽</h4><p>고화질 = 하늘빛 반사·빛 번짐·색보정(언리얼 느낌). 버벅이면 '보통', 저사양이면 '가볍게'</p>${seg('q', [[0, '가볍게'], [1, '보통'], [2, '고화질']])}</div>
   <div class="row"><h4>저장</h4><p>정비소에서 자거나 임무를 마치면 자동 저장돼요.</p><button id="svnow">지금 저장</button> <button id="rst" class="alt">처음부터 다시 (저장 삭제)</button></div>`;
   b.querySelectorAll('[data-k]').forEach(e => e.onclick = () => { applySet(e.dataset.k, e.dataset.v); appSet(b); });
   $('#svnow').onclick = () => { saveGame(); toast('저장했어요', 'ok'); };

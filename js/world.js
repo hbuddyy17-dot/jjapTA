@@ -20,15 +20,17 @@ function updateSky(h, rain) {
     skyKey = key; const q = skyG.createLinearGradient(0, 0, 0, 256);
     q.addColorStop(0, top); q.addColorStop(.6, hexMix(top, bot, .5)); q.addColorStop(1, bot);
     skyG.fillStyle = q; skyG.fillRect(0, 0, 2, 256); skyT.needsUpdate = true; sc.fog.color.set(bot);
+    if (typeof SKY_NOW !== 'undefined') { SKY_NOW.top = top; SKY_NOW.bot = bot; SKY_NOW.v++; }
   }
   const el = Math.sin((h - 6) / 12 * Math.PI);              // 태양 고도
   const nf = clamp((-el + .08) * 3.2, 0, 1);                // 밤 정도 0~1
   sun.intensity = Math.max(0, el) * 2 * (1 - rain * .65) + .05;
   sun.color.setHSL(.08, .9, lerp(.62, .85, clamp(el * 2, 0, 1)));
   hemi.intensity = lerp(.85, .32, nf) - rain * .15;
+  if (typeof SKY_NOW !== 'undefined') { SKY_NOW.nf = nf; SKY_NOW.el = el; SKY_NOW.hemi = hemi.intensity; }
   hemi.color.set(nf > .5 ? 0x6f82c0 : 0xbcd4ff);
   sc.fog.near = lerp(70, 30, rain); sc.fog.far = lerp(430, 220, rain);
-  ren.toneMappingExposure = lerp(1.1, 1.35, nf);
+  ren.toneMappingExposure = lerp(1.1, 1.35, nf); if (typeof SKY_NOW !== 'undefined') SKY_NOW.exp = ren.toneMappingExposure;
   return { nf, el };
 }
 

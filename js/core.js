@@ -25,7 +25,7 @@ ren.shadowMap.enabled = true; ren.shadowMap.type = T.PCFSoftShadowMap;
 ren.toneMapping = T.ACESFilmicToneMapping; ren.toneMappingExposure = 1.1; ren.outputEncoding = T.sRGBEncoding;
 const cvs = ren.domElement; cvs.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; document.body.prepend(cvs);
 const sc = new T.Scene(), cam = new T.PerspectiveCamera(62, 1, .5, 900);
-function resize() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+function resize() { ren.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); if (typeof fxResize === 'function') fxResize(); }
 addEventListener('resize', resize);
 
 // 게임 상태 (저장되는 값)
@@ -36,7 +36,7 @@ const G = {
   prof: { obey: 0, seen: 0, unseen: 0, flee: 0, help: 0, honest: 0, sly: 0, del: 0, taxi: 0, pulled: 0 },
   rel: { tak: 10, sera: 0, nat: 0 }, relDay: {},
   feed: [], unread: 0, wx: 'clear', wxNext: 180, rain: 0, flagged: {},
-  set: { sb: 1, vol: .8, q: 1, radio: 0 },
+  set: { sb: 1, vol: .8, q: 2, qv: 2, radio: 0 },
 };
 const day = () => Math.floor(G.clock / 1440), hour = () => (G.clock / 60) % 24;
 const DOW = ['월', '화', '수', '목', '금', '토', '일'], dow = () => day() % 7;

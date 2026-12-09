@@ -100,7 +100,7 @@ function updateTime(dt) {
 // ===== 그래픽 품질 =====
 function applyQuality() {
   const q = G.set.q;
-  ren.setPixelRatio(Math.min(devicePixelRatio, q ? 2 : 1)); ren.shadowMap.enabled = !!q; sun.castShadow = !!q;
+  ren.setPixelRatio(Math.min(devicePixelRatio, q ? 2 : 1)); ren.shadowMap.enabled = !!q; sun.castShadow = !!q; fxMaterials(q);
   sc.traverse(o => { if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; ms.forEach(m => m.needsUpdate = true); } });
   resize();
 }
@@ -118,7 +118,7 @@ function saveGame() {
 function loadGame() {
   let d; try { d = JSON.parse(localStorage.getItem(CFG.saveKey)); } catch (e) { return false; }
   if (!d || d.v !== 1) return false;
-  Object.assign(G, d.G); if (d.G.names) applyNames(d.G.names[0]); delete G.names; G.set = Object.assign({ sb: 1, vol: .8, q: 1, radio: 0 }, d.G.set); G.prof = Object.assign({}, G.prof, d.G.prof);
+  Object.assign(G, d.G); if (d.G.names) applyNames(d.G.names[0]); delete G.names; G.set = Object.assign({ sb: 1, vol: .8, q: 2, radio: 0 }, d.G.set); if (!G.set.qv) { if (G.set.q === 1) G.set.q = 2; G.set.qv = 2; } // 고화질 생기기 전 저장 → 고화질로 G.prof = Object.assign({}, G.prof, d.G.prof);
   d.chars.forEach((s, i) => { const c = chars[i]; if (!c) return; Object.assign(c, { x: s.x, z: s.z, h: s.h, ch: s.h, wt: s.wt, mu: s.mu, full: s.full, fat: s.fat, mode: s.mode }); Object.assign(c.veh, s.veh); c.veh.ch = c.veh.h; });
   pl = chars[0]; delete G.ci;
   return true;
@@ -186,5 +186,5 @@ let last = performance.now();
   step(dt);
   if (G.started) { if (typeof netUpdate === 'function') netUpdate(dt); updateHUD(dt); drawMini(); updateBubble(dt); tickNotices(dt); }
   else { cam.position.x = 20 + Math.sin(now / 6000) * 30; cam.lookAt(28, 0, -80); updateTime(dt * 0); animWorld(dt); }
-  ren.render(sc, cam);
+  fxUpdate(dt); fxRender(dt);
 })(last);

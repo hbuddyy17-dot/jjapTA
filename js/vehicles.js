@@ -14,7 +14,7 @@ function vehMesh(type, color) {
   const g = new T.Group(), sp = VEH[type], L = sp.len, W = sp.wid, r = { g, wheels: [], piv: [] };
   const tail = M(0xff2a20, { emissive: 0xff2a20, emissiveIntensity: .5 }); r.tail = tail;
   if (type === 'scooter') {
-    const body = M(color, { metalness: .3, roughness: .4 });
+    const body = paint(color, { metalness: .3, roughness: .4 });
     add(new T.BoxGeometry(.5, .35, 1.3), body, 0, .55, -.1, g);
     add(new T.BoxGeometry(.45, .12, .7), M(0x222222), 0, .78, -.25, g);
     const fr = add(new T.BoxGeometry(.4, .9, .25), body, 0, .85, .62, g); fr.rotation.x = -.25;
@@ -25,7 +25,7 @@ function vehMesh(type, color) {
     [[0, .75], [0, -.65]].forEach(o => { const p = new T.Group(); p.position.set(0, .27, o[1]); g.add(p); const w = add(new T.CylinderGeometry(.27, .27, .16, 12).rotateZ(Math.PI / 2), WHEEL_M, 0, 0, 0, p); r.wheels.push(w); if (o[1] > 0) r.piv.push(p); });
     r.wr = .27; return r;
   }
-  const bm = M(color, { metalness: .5, roughness: .35 });
+  const bm = paint(color);
   if (type === 'bus') {
     const bt = tex(cvx(64, 32, 4, (c, w, h) => { c.fillStyle = '#2f9e5b'; c.fillRect(0, 0, w, h); c.fillStyle = '#1a2533'; c.fillRect(0, 4, w, 13); c.fillStyle = '#f4f4f4'; c.fillRect(0, 22, w, 3); }), 3, 1);
     const sm = new T.MeshStandardMaterial({ map: bt, roughness: .5 });
