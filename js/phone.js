@@ -35,11 +35,11 @@ function appMap(b) {
   $('#wpclr').onclick = () => { G.wp = null; drawBigMap(c); };
 }
 function appMis(b) {
-  const cur = MS.cur ? `<div class="row"><span class="tag2 go">진행 중</span><h4>${esc(MS.cur.m.title)}</h4><p>${esc(objText() || '')}</p></div>` : '';
+  const cur = MS.cur ? `<div class="row"><span class="tag2 go">진행 중</span><h4>${esc(fmt(MS.cur.m.title))}</h4><p>${esc(objText() || '')}</p></div>` : '';
   b.innerHTML = cur + MISSIONS.map(m => {
     const st = G.done[m.id] ? '<span class="tag2 ok">완료</span>' : misAvail(m) ? '<span class="tag2 go">가능</span>' : '<span class="tag2">잠김</span>';
     const who = NPC[m.giver].name, ch = m.char ? CHARS.find(c => c.id === m.char).name : '누구나';
-    return `<div class="row">${st} <span class="tag2">${m.act}막</span><h4>${esc(m.title)}</h4><p>${esc(m.sub)} · 의뢰: ${esc(who)} · ${esc(ch)}</p>${misAvail(m) && !G.done[m.id] ? `<button data-wp="${m.giver}">의뢰인 위치 표시</button>` : ''}</div>`;
+    return `<div class="row">${st} <span class="tag2">${m.act}막</span><h4>${esc(fmt(m.title))}</h4><p>${esc(fmt(m.sub))} · 의뢰: ${esc(who)} · ${esc(ch)}</p>${misAvail(m) && !G.done[m.id] ? `<button data-wp="${m.giver}">의뢰인 위치 표시</button>` : ''}</div>`;
   }).join('') + MISSIONS_TBD.map(m => `<div class="row" style="opacity:.6"><span class="tag2">${m.act}막</span><h4>${esc(m.title)}</h4><p>준비 중 · ${esc(m.sub)}</p></div>`).join('');
   b.querySelectorAll('[data-wp]').forEach(e => e.onclick = () => { const n = NPC[e.dataset.wp]; G.wp = { x: n.x, z: n.z }; toast(n.name + ' 위치를 지도에 표시했어요'); closePhone(); });
 }
@@ -47,7 +47,7 @@ function appJobs(b) {
   const [, bon] = jobBonus();
   const rows = [
     ['치킨 배달', G.flags.delivery ? '대박치킨 사장님께 말을 걸면 주문을 받아요.' + (bon.length ? ' 지금: ' + bon.join(', ') : '') : '1막 「첫 배달은 신호부터」 후 해금', G.flags.delivery ? ['사장님 위치 표시', () => { G.wp = { x: NPC.owner.x, z: NPC.owner.z }; closePhone(); }] : null],
-    ['택시 근무 (도윤)', G.flags.taxi ? (TAXI.on ? '근무 중 · ' : '') + '손 흔드는 승객을 태워 목적지까지. 급정거·사고·위반이 없으면 팁!' + (G.rain > .3 ? ' 비 오는 날 호출 폭증!' : '') : '1막 「전직 레이서의 시험」 후 해금', G.flags.taxi ? [TAXI.on ? '근무 끝내기' : '근무 시작', () => { taxiToggle(); closePhone(); }] : null],
+    [fmt('택시 근무 ({A})'), G.flags.taxi ? (TAXI.on ? '근무 중 · ' : '') + '손 흔드는 승객을 태워 목적지까지. 급정거·사고·위반이 없으면 팁!' + (G.rain > .3 ? ' 비 오는 날 호출 폭증!' : '') : '1막 「전직 레이서의 시험」 후 해금', G.flags.taxi ? [TAXI.on ? '근무 끝내기' : '근무 시작', () => { taxiToggle(); closePhone(); }] : null],
     ['주차 챌린지', G.flags.park ? '근처 길가에 생기는 노란 칸에 제한시간 안에 주차.' : '1막 「전직 레이서의 시험」 후 해금', G.flags.park ? ['도전하기', () => { closePhone(); parkChallenge(); }] : null],
     ['시내버스', '정류장에서 버스가 서면 노란 버튼으로 탑승 (₩1,400).', null],
     ['부업 (준비 중)', '구급 이송 · 견인 · 이삿짐 · 신문 배달 — 기획서 4단계(베타)에서 추가', null],
@@ -70,13 +70,16 @@ function appMe(b) {
 }
 function appSet(b) {
   const seg = (key, opts) => `<div class="seg">${opts.map(o => `<button data-k="${key}" data-v="${o[0]}" aria-pressed="${String(curSet(key)) === String(o[0])}">${o[1]}</button>`).join('')}</div>`;
-  b.innerHTML = `<div class="row"><h4>난이도</h4><p>범칙금·제한시간·운영비가 달라져요</p>${seg('diff', Object.keys(DIFF).map(k => [k, DIFF[k].name]))}</div>
+  b.innerHTML = `<div class="row"><h4>주인공 이름</h4><p>최대 8글자 · 대사 속 이름과 조사도 함께 바뀌어요</p>
+  ${CHARS.map((c, i) => `<label class="nm">${esc(c.role)}<input id="pn${i}" maxlength="8" autocomplete="off" value="${esc(c.name)}"></label>`).join('')}<button id="nmsave">이름 저장</button></div>
+  <div class="row"><h4>난이도</h4><p>범칙금·제한시간·운영비가 달라져요</p>${seg('diff', Object.keys(DIFF).map(k => [k, DIFF[k].name]))}</div>
   <div class="row"><h4>자막 크기</h4>${seg('sb', [[.9, '작게'], [1, '보통'], [1.25, '크게'], [1.5, '아주 크게']])}</div>
   <div class="row"><h4>소리</h4>${seg('vol', [[0, '끔'], [.4, '작게'], [.8, '보통'], [1, '크게']])}</div>
   <div class="row"><h4>그래픽</h4><p>저사양 기기라면 '가볍게'</p>${seg('q', [[0, '가볍게'], [1, '보통']])}</div>
   <div class="row"><h4>저장</h4><p>정비소에서 자거나 임무를 마치면 자동 저장돼요.</p><button id="svnow">지금 저장</button> <button id="rst" class="alt">처음부터 다시 (저장 삭제)</button></div>`;
   b.querySelectorAll('[data-k]').forEach(e => e.onclick = () => { applySet(e.dataset.k, e.dataset.v); appSet(b); });
   $('#svnow').onclick = () => { saveGame(); toast('저장했어요', 'ok'); };
+  $('#nmsave').onclick = () => { applyNames($('#pn0').value, $('#pn1').value); saveGame(); toast('이름을 바꿨어요: {A} · {B}', 'ok'); appSet(b); };
   $('#rst').onclick = () => { $('#rst').textContent = '정말요? 한 번 더 누르면 삭제'; $('#rst').onclick = () => { try { localStorage.removeItem(CFG.saveKey); } catch (e) {} location.reload(); }; };
 }
 function curSet(k) { return k === 'diff' ? G.diff : G.set[k]; }

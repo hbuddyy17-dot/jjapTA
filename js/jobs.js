@@ -38,7 +38,7 @@ const TAXI = { on: false, fare: null, pax: null, hard: 0, crash: 0, viol: 0, wai
 const paxMesh = mk({ st: 1, name: '승객' }, { shirt: 0x6b8e23, hair: 0x1d1a18, bag: 0x333333 }); paxMesh.g.visible = false;
 function taxiToggle() {
   if (!G.flags.taxi) return toast('윤세라의 시험을 통과해야 해요');
-  if (pl.cfg.id !== 'doyun') return toast('택시는 도윤의 붕붕이로만 할 수 있어요');
+  if (pl.cfg.id !== 'doyun') return toast('택시는 {A}의 붕붕이로만 할 수 있어요');
   TAXI.on = !TAXI.on; TAXI.fare = null; TAXI.wait = 2; paxMesh.g.visible = false;
   toast(TAXI.on ? '택시 근무 시작! 손을 흔드는 승객을 찾으세요' : '택시 근무 종료', TAXI.on ? 'ok' : '');
 }

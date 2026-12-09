@@ -14,9 +14,9 @@ const cur = () => pl.mode === 'drive' ? pl.veh : pl.mode === 'bus' ? BUS : pl;
 // ===== 대화창: 여러 줄 대사 + 선택지 =====
 let dlg = 0, dlgQ = null;
 function say(who, txt, ch) {
-  dlg = 1; $('#dn').textContent = who; $('#dt').textContent = txt; const b = $('#dc'); b.textContent = '';
+  dlg = 1; $('#dn').textContent = fmt(who); $('#dt').textContent = fmt(txt); const b = $('#dc'); b.textContent = '';
   (ch && ch.length ? ch : [['계속']]).forEach(c => {
-    const e = document.createElement('button'); e.textContent = c[0]; if (!ch) e.className = 'next';
+    const e = document.createElement('button'); e.textContent = fmt(c[0]); if (!ch) e.className = 'next';
     e.onclick = () => { dlg = 0; $('#dlg').style.display = 'none'; c[1] && c[1](); }; b.append(e);
   });
   $('#dlg').style.display = 'block'; b.firstChild.focus({ preventScroll: true });
@@ -34,7 +34,7 @@ function near() {
   const t = (x, z, r, l, f) => { const d = Math.hypot(x - pl.x, z - pl.z); if (d < r && d < bd) { bd = d; b = { l, f }; } };
   t(pl.veh.x, pl.veh.z, pl.veh.type === 'scooter' ? 3 : 4.5, pl.veh.type === 'scooter' ? '스쿠터 타기' : '차 타기', enter);
   const other = chars[1 - pl.idx];
-  if (other.mode === 'walk') t(other.x, other.z, 3, other.cfg.name + '와 시간 보내기', hangOut);
+  if (other.mode === 'walk') t(other.x, other.z, 3, josa(other.cfg.name, '와과') + ' 시간 보내기', hangOut);
   t(other.veh.x, other.veh.z, 3.5, other.cfg.name + '의 탈것', () => toast(other.cfg.name + ': 내 거 타지 마! (남의 탈것은 안 타요)'));
   npcs.forEach(n => n.g.visible && n.talk && t(n.x, n.z, 3.3, n.lb || '대화하기', () => n.talk(n)));
   IA.forEach(i => i.on !== false && (!i.cond || i.cond()) && t(i.x, i.z, i.r || 3.2, typeof i.l === 'function' ? i.l() : i.l, i.f));

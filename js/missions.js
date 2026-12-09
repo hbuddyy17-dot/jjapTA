@@ -10,7 +10,7 @@ const SPOT = {
 const MISSIONS = [
   { id: 'm1', act: 1, giver: 'tak', char: 'doyun', title: '물려받은 건 빚뿐', sub: '파산 직전의 정비소를 상속받다', reward: { trust: 2 },
     steps: [
-      { say: [['탁 박사', '왔구나, 도윤아! 할아버지가 이 정비소를 너한테 물려주셨다.'], ['@', '정비소요? 와, 저 이제 사장님이에요?'], ['탁 박사', '그래. 빚도 같이 물려주셨지. 삼백만 원.'],
+      { say: [['탁 박사', '왔구나, {A:아야}! 할아버지가 이 정비소를 너한테 물려주셨다.'], ['@', '정비소요? 와, 저 이제 사장님이에요?'], ['탁 박사', '그래. 빚도 같이 물려주셨지. 삼백만 원.'],
         ['@', '…상속 포기 기한이 언제였죠?'], ['탁 박사', '어제. 대신 좋은 소식! 길 위쪽 대박치킨이 배달 기사를 구한단다.'],
         ['탁 박사', '이 동네 규칙은 딱 하나야. 법규를 지킨다. 클린 시티는 착하게 굴면 돈이 되는 도시거든.']] },
       { o: '대박치킨까지 걸어가기', go: SPOT.chicken, need: 'foot', hint: '왼쪽 스틱으로 걷고, 화면을 드래그하면 둘러볼 수 있어요. 노란 기둥이 목적지예요.' },
@@ -25,11 +25,11 @@ const MISSIONS = [
       { o: c => '손님에게 치킨 배달 (주택가)', go: SPOT.cust1, need: 'veh', slow: true, lim: 95, hint: '교차로는 초록불에! 주택가 제한속도는 40km/h예요. 목적지에선 속도를 줄여 멈추세요.' },
       { say: [['손님', '오, 따끈따끈하네요! 신호 지키면서 온 거죠? 맛이 다르네.'], ['@', '(치킨 맛이랑 무슨 상관이지…)']], done: () => { NPC.cust.g.visible = false; G.prof.del++; post('deliver'); } },
     ] },
-  { id: 'm3', act: 1, giver: 'tak', char: 'doyun', req: ['m2'], title: '동생 하린, 출동', sub: '캐릭터 전환 · 스쿠터 심부름', reward: { money: 8000, trust: 2 }, free: false,
-    after: () => { G.flags.sw = 1; toast('이제 언제든 도윤 ↔ 하린 전환 가능!', 'ok'); },
+  { id: 'm3', act: 1, giver: 'tak', char: 'doyun', req: ['m2'], title: '동생 {B}, 출동', sub: '캐릭터 전환 · 스쿠터 심부름', reward: { money: 8000, trust: 2 }, free: false,
+    after: () => { G.flags.sw = 1; toast('이제 언제든 {A} ↔ {B} 전환 가능!', 'ok'); },
     steps: [
-      { say: [['탁 박사', '손님 차 고치려면 부품이 필요한데… 공업단지 부품상까지 다녀올 사람?'], ['@', '하린이한테 부탁해 볼게요. 걔 스쿠터가 더 빨라요.'], ['탁 박사', '그럼 바통 터치! 전환 버튼을 눌러 봐.']], done: () => { G.flags.swOnce = 1; } },
-      { o: '하린으로 전환하기 (전환 버튼 · Tab)', sw: 'harin' },
+      { say: [['탁 박사', '손님 차 고치려면 부품이 필요한데… 공업단지 부품상까지 다녀올 사람?'], ['@', '{B:이}한테 부탁해 볼게요. 걔 스쿠터가 더 빨라요.'], ['탁 박사', '그럼 바통 터치! 전환 버튼을 눌러 봐.']], done: () => { G.flags.swOnce = 1; } },
+      { o: '{B:으로} 전환하기 (전환 버튼 · Tab)', sw: 'harin' },
       { say: [['@', '오빠는 맨날 나만 시켜. 부품상은 공업단지였지? 출발!']] },
       { o: '스쿠터를 타고 공업단지 부품상으로', go: SPOT.parts, need: 'veh', slow: true, lim: 130, hint: '공업단지는 제한속도 60km/h. 스쿠터는 빗길에 미끄러워요.' },
       { say: [['부품상 할아버지', '탁 박사 심부름이지? 브레이크 패드 한 세트. 오는 길에 과속은 안 했겠지?'], ['@', '저 스쿠터로 60 넘으면 바퀴가 울어요.']] },
@@ -83,7 +83,7 @@ const misAvail = m => !G.done[m.id] && (m.req || []).every(r => G.done[r]);
 const giverMission = gid => MISSIONS.find(m => m.giver === gid && misAvail(m));
 function misStart(m) {
   if (MS.cur) return;
-  if (m.char && m.char !== pl.cfg.id) return toast(CHARS.find(c => c.id === m.char).name + '(으)로 진행하는 임무예요', 'bad');
+  if (m.char && m.char !== pl.cfg.id) return toast(josa(CHARS.find(c => c.id === m.char).name, '으로') + ' 진행하는 임무예요', 'bad');
   if (PUR.lv) return toast('단속부터 해결하세요!', 'bad');
   MS.cur = { m, i: -1, ctx: {}, timer: 0, st: null }; banner(m.act + '막 · ' + m.title, m.sub, '', 3.2); nextStep();
 }

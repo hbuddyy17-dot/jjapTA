@@ -6,7 +6,7 @@ const giverBeacs = [0, 1, 2].map(() => { const m = new T.Mesh(new T.CylinderGeom
 
 function objText() {
   const c = MS.cur;
-  if (c && !c.wait) { const s = c.st; const o = typeof s.o === 'function' ? s.o(c.ctx) : s.o; return o; }
+  if (c && !c.wait) { const s = c.st; const o = typeof s.o === 'function' ? s.o(c.ctx) : s.o; return o && fmt(o); }
   return null;
 }
 // 지금 가야 할 곳 (우선순위: 임무 > 위기 이벤트 > 일감 > 주차 > 직접 찍은 목적지)

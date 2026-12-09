@@ -3,6 +3,7 @@
 
 // ===== 입력 =====
 addEventListener('keydown', e => {
+  if (e.target && e.target.tagName === 'INPUT') return; // 이름 입력 중엔 게임 조작 안 함
   if (e.code === 'Tab') e.preventDefault();
   K[e.code] = 1;
   if (!G.started || e.repeat) return;
@@ -104,7 +105,7 @@ function applyQuality() {
 function saveGame() {
   const data = {
     v: 1, G: { clock: G.clock, money: G.money, trust: G.trust, debt: G.debt, diff: G.diff, ci: pl.idx, done: G.done, flags: G.flags, cats: G.cats, photos: G.photos, stickers: G.stickers,
-      lastRent: G.lastRent, prof: G.prof, rel: G.rel, relDay: G.relDay, feed: G.feed.slice(0, 20), flagged: G.flagged, set: G.set, wx: G.wx },
+      names: CHARS.map(c => c.name), lastRent: G.lastRent, prof: G.prof, rel: G.rel, relDay: G.relDay, feed: G.feed.slice(0, 20), flagged: G.flagged, set: G.set, wx: G.wx },
     chars: chars.map(c => ({ x: c.x, z: c.z, h: c.h, wt: c.wt, mu: c.mu, full: c.full, fat: c.fat, mode: c.mode === 'bus' ? 'walk' : c.mode,
       veh: { x: c.veh.x, z: c.veh.z, h: c.veh.h, fuel: c.veh.fuel, eng: c.veh.eng } })),
   };
@@ -113,7 +114,7 @@ function saveGame() {
 function loadGame() {
   let d; try { d = JSON.parse(localStorage.getItem(CFG.saveKey)); } catch (e) { return false; }
   if (!d || d.v !== 1) return false;
-  Object.assign(G, d.G); G.set = Object.assign({ sb: 1, vol: .8, q: 1, radio: 0 }, d.G.set); G.prof = Object.assign({}, G.prof, d.G.prof);
+  Object.assign(G, d.G); if (d.G.names) applyNames(d.G.names[0], d.G.names[1]); delete G.names; G.set = Object.assign({ sb: 1, vol: .8, q: 1, radio: 0 }, d.G.set); G.prof = Object.assign({}, G.prof, d.G.prof);
   d.chars.forEach((s, i) => { const c = chars[i]; Object.assign(c, { x: s.x, z: s.z, h: s.h, ch: s.h, wt: s.wt, mu: s.mu, full: s.full, fat: s.fat, mode: s.mode }); Object.assign(c.veh, s.veh); c.veh.ch = c.veh.h; });
   pl = chars[d.G.ci || 0];
   return true;
@@ -134,7 +135,14 @@ function boot(cont) {
   autosaveT = 60;
 }
 let autosaveT = 60;
-$('#go').onclick = () => boot(false);
+// 새로 시작 → 이름 정하기
+$('#go').onclick = () => {
+  $('#ovb').hidden = true; $('#ovinfo').hidden = true; $('#names').hidden = false;
+  CHARS.forEach((c, i) => { $('#nl' + i).textContent = c.role; $('#n' + i).value = c.name; });
+  $('#n0').focus();
+};
+$('#names').onsubmit = e => { e.preventDefault(); applyNames($('#n0').value, $('#n1').value); boot(false); };
+$('#nback').onclick = () => { $('#ovb').hidden = false; $('#ovinfo').hidden = false; $('#names').hidden = true; };
 $('#cont').onclick = () => boot(true);
 
 // 초기화

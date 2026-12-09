@@ -42,9 +42,22 @@ const fineMul = () => DIFF[G.diff].fine;
 const ls = (ax, t) => { const a = ax === 'x' ? t % 20 : (t + 10) % 20; return a < 8 ? 'g' : a < 10 ? 'y' : 'r'; };
 const LC = { g: 0x35e06a, y: 0xffc21a, r: 0xff3b30 };
 
+// ===== 주인공 이름 (커스텀) =====
+// 대사 속 {A}·{B}는 두 주인공 이름으로 바뀜. {A:이가} {B:와과} {A:아야} {B:이} {B:으로} {A:은는} {A:을를} 처럼 조사도 받침에 맞게 붙음
+const NAME_DEFAULT = CHARS.map(c => c.name);
+const cleanName = (s, i) => (String(s || '').replace(/[\u0000-\u001f<>{}&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 8)) || NAME_DEFAULT[i];
+function applyNames(a, b) { [a, b].forEach((n, i) => CHARS[i].name = cleanName(n, i)); }
+function jong(n) { const c = n.charCodeAt(n.length - 1); return c >= 0xAC00 && c <= 0xD7A3 ? (c - 0xAC00) % 28 : 0; }
+function josa(n, j) {
+  const b = jong(n) > 0, rieul = jong(n) === 8;
+  const T2 = { '이가': ['이', '가'], '은는': ['은', '는'], '을를': ['을', '를'], '와과': ['과', '와'], '아야': ['아', '야'], '이': ['이', ''], '으로': [rieul ? '로' : '으로', '로'] };
+  return T2[j] ? n + T2[j][b ? 0 : 1] : n + j;
+}
+const fmt = t => String(t).replace(/\{([AB])(?::([^}]+))?\}/g, (m, w, j) => { const n = CHARS[w === 'A' ? 0 : 1].name; return j ? josa(n, j) : n; });
+
 // 알림들
 function toast(m, c) {
-  const d = document.createElement('div'); d.className = 't ' + (c || ''); d.textContent = m; $('#toasts').append(d);
+  const d = document.createElement('div'); d.className = 't ' + (c || ''); d.textContent = fmt(m); $('#toasts').append(d);
   while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
   setTimeout(() => d.remove(), 3000);
 }
@@ -52,11 +65,11 @@ let subT = 0;
 function subtitle(who, text, dur = 4.5) {
   const s = $('#sub'); s.textContent = '';
   if (who) { const b = document.createElement('b'); b.textContent = who + ': '; s.append(b); }
-  s.append(text); subT = dur;
+  s.append(fmt(text)); subT = dur;
 }
 let banT = 0;
 function banner(big, small, cls = '', dur = 3) {
-  $('#bn1').textContent = big; $('#bn2').textContent = small || '';
+  $('#bn1').textContent = fmt(big); $('#bn2').textContent = fmt(small || '');
   $('#banner').className = 'on ' + cls; banT = dur;
 }
 function tickNotices(dt) {

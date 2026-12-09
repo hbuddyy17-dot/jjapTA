@@ -2,8 +2,17 @@
 :root{--panel:rgba(14,18,30,.82);--ink:#fff;--sub:#c9d0e0;--gold:#ffd23f;--ok:#7ee081;--bad:#ff8a7e;--line:rgba(255,255,255,.55);--cop:#4aa3ff;--sb:1;
  --sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--st:env(safe-area-inset-top,0px);--sbm:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0;background:#0b0e15;color:var(--ink);overflow:hidden;font:500 13px/1.35 "Noto Sans KR",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
 button{font-family:inherit;cursor:pointer}
+input{-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.nm{display:flex;flex-direction:column;gap:4px;text-align:left;font-size:12px;font-weight:700;margin:8px 0}
+.nm input{min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#161c30;font:700 16px 'Noto Sans KR',sans-serif;padding:0 12px}
+.nm input:focus{outline:3px solid var(--gold);outline-offset:1px}
+#pbody .nm input{border-color:#161c30}
+#names p{color:#fff!important;font-weight:700}
+#ovb2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#nGo,#nback{min-height:48px;padding:0 22px;border-radius:24px;border:0;background:var(--gold);color:#161c30;font:700 16px "Noto Sans KR",sans-serif}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .p{position:fixed;background:var(--panel);border-radius:14px;padding:8px 12px}
 #trust{left:calc(12px + var(--sl));top:calc(10px + var(--st));width:186px}
