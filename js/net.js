@@ -48,7 +48,7 @@ function netBody(o, c) {
   if (o.body === c && o.p) return;
   if (o.p) sc.remove(o.p.g);
   const L = CHARS[c] || CHARS[0];
-  o.p = person({ shirt: parseInt(o.col.slice(1), 16), skin: L.skin, hair: L.hair, pants: L.pants, long: L.long }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
+  o.p = person({ shirt: parseInt(o.col.slice(1), 16), skin: L.skin, hair: L.hair, pants: L.pants, long: L.long, face: HERO_FACE }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
 }
 function netVeh(o, type) {
   if (!VEH[type] || type === 'bus' || type === 'police') return null;
@@ -88,7 +88,7 @@ function netApply(o, peer) {
     }
   }
   // 몸짓
-  const em = p.em; if (em && typeof em === 'object' && em.s !== o.emSeq) { const first = o.emSeq === -1; o.emSeq = em.s; if (!first && AN[em.a] && Date.now() - netNum(em.t, 0, 9e15) < 8000) { o.an = em.a; o.at = AN[em.a]; } }
+  const em = p.em; if (em && typeof em === 'object' && em.s !== o.emSeq) { const first = o.emSeq === -1; o.emSeq = em.s; if (!first && AN[em.a] && Date.now() - netNum(em.t, 0, 9e15) < 8000) { o.an = em.a; o.at = AN[em.a]; if (em.a === 'wave' || em.a === 'dance') setExpr(o.p, 'h', o.at); } }
   // 한마디
   const sy = p.say; if (sy && typeof sy === 'object' && sy.s !== o.saySeq) {
     const first = o.saySeq === -1; o.saySeq = sy.s; const t = netTxt(sy.t, 40);

@@ -41,7 +41,7 @@ $('#act').onclick = () => {
 const AN = { wave: 2.5, dance: 4, stretch: 2.5, photo: 1.5, workout: 5 };
 $('#acts').onclick = e => {
   const a = e.target.dataset.a; if (!a || dlg || pl.mode !== 'walk' || !G.started) return;
-  pl.an = a; pl.at = pl.lock = AN[a]; $('#acts').classList.remove('on');
+  pl.an = a; pl.at = pl.lock = AN[a]; if (a === 'wave' || a === 'dance') setExpr(pl, 'h', AN[a]); $('#acts').classList.remove('on');
   if (a === 'wave' && npcs.some(n => n.g.visible && n.ped && !n.cop && Math.hypot(n.x - pl.x, n.z - pl.z) < 6)) { addT(.5); toast('주민이 반갑게 인사했어요 +0.5', 'ok'); }
   if (a === 'dance' && G.trust >= 40) { const n = npcs.find(n => n.ped && Math.hypot(n.x - pl.x, n.z - pl.z) < 8); if (n) bubble(n, '오~ 춤 잘 춘다!'); }
   if (a === 'workout') { if (pl.en < 20) { toast('너무 지쳤어요', 'bad'); pl.at = 0; } else workout(2); }

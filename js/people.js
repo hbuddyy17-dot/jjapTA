@@ -1,6 +1,60 @@
 'use strict';
 // people.js — 사람 모델, 보도를 걷는 시민, 조력자·라이벌 NPC, 말풍선, 고양이
 const LEG_G = new T.BoxGeometry(.2, .8, .22).translate(0, -.4, 0), ARM_G = new T.BoxGeometry(.14, .6, .14).translate(0, -.3, 0);
+// ===== 얼굴 =====
+// 동글동글한 만화 얼굴: 큰 까만 눈 + 반짝이, 작은 코·입, 볼터치. 사람마다 눈·입 모양이 다르고, 눈을 깜빡이고, 상황 따라 표정이 바뀜
+// 머리(반지름 .17) 앞쪽에 살짝 큰 구면 조각을 씌우고 투명 캔버스 그림을 입힘
+const FACE_EYES = ['big', 'dot', 'sleepy', 'lash'], FACE_MOUTH = ['smile', 'grin', 'flat', 'cat', 'o'];
+const FACE_GEO = new T.SphereGeometry(.1735, 20, 12, Math.PI / 2 - .85, 1.7, 1.2, 1.35);
+const FACE_MAT = {};
+function faceMat(v, ex) {
+  const key = v.e + v.m + v.b + ex; if (FACE_MAT[key]) return FACE_MAT[key];
+  const cv = cvx(128, 101, 2, (g, W, H) => {
+    const ink = '#18171d', ey = 32, ex2 = 27, my = 71;
+    g.lineCap = 'round'; g.lineJoin = 'round';
+    const ell = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); };
+    // 볼터치
+    if (v.b) for (const s of [-1, 1]) ell(64 + s * 38, 54, 9, 5, 'rgba(255,105,125,.42)');
+    // 눈
+    for (const s of [-1, 1]) {
+      const x = 64 + s * ex2; g.strokeStyle = ink; g.lineWidth = 4.2;
+      if (ex === 'b') { g.beginPath(); g.arc(x, ey - 4, 9, .2 * Math.PI, .8 * Math.PI); g.stroke(); continue; }          // 깜빡
+      if (ex === 'h') { g.beginPath(); g.arc(x, ey + 5, 9, 1.15 * Math.PI, 1.85 * Math.PI); g.stroke(); continue; }       // 웃는 눈 ^^
+      if (ex === 's') { ell(x, ey, 11, 13, '#fff'); g.lineWidth = 2.6; g.beginPath(); g.ellipse(x, ey, 11, 13, 0, 0, TAU); g.stroke(); ell(x, ey + 1, 4.2, 5, ink); continue; } // 깜짝
+      if (v.e === 'dot') ell(x, ey, 6, 8, ink);
+      else if (v.e === 'sleepy') { g.fillStyle = ink; g.beginPath(); g.ellipse(x, ey, 9, 11, 0, 0, Math.PI); g.fill(); g.beginPath(); g.moveTo(x - 10.5, ey); g.lineTo(x + 10.5, ey); g.stroke(); }
+      else ell(x, ey, 9, 12.5, ink);
+      if (v.e === 'lash') { g.lineWidth = 2.8; g.beginPath(); g.moveTo(x + s * 6.5, ey - 9); g.lineTo(x + s * 11.5, ey - 14); g.moveTo(x + s * 1.5, ey - 12.5); g.lineTo(x + s * 4, ey - 18); g.stroke(); }
+      const hy = v.e === 'sleepy' ? ey + 4 : ey - 4.5;
+      ell(x - 3, hy, v.e === 'dot' ? 2.1 : 3.4, v.e === 'dot' ? 2.3 : 3.8, '#fff'); if (v.e !== 'dot') ell(x + 3.4, hy + 8, 1.6, 1.6, 'rgba(255,255,255,.8)');
+      if (ex === 'a') { g.lineWidth = 4.2; g.beginPath(); g.moveTo(x + s * 13, ey - 19); g.lineTo(x - s * 7, ey - 13); g.stroke(); }   // 화난 눈썹
+    }
+    // 코
+    g.strokeStyle = 'rgba(90,45,30,.5)'; g.lineWidth = 2.6; g.beginPath(); g.arc(64, 50, 3.6, .15 * Math.PI, .85 * Math.PI); g.stroke();
+    // 입
+    const m = ex === 'h' ? 'grin' : ex === 'a' ? 'frown' : ex === 's' ? 'O' : v.m;
+    g.strokeStyle = ink; g.lineWidth = 4;
+    if (m === 'smile') { g.beginPath(); g.arc(64, my - 10, 11, .2 * Math.PI, .8 * Math.PI); g.stroke(); }
+    else if (m === 'frown') { g.beginPath(); g.arc(64, my + 9, 10, 1.22 * Math.PI, 1.78 * Math.PI); g.stroke(); }
+    else if (m === 'flat') { g.beginPath(); g.moveTo(56, my); g.lineTo(72, my); g.stroke(); }
+    else if (m === 'cat') { g.lineWidth = 3.2; g.beginPath(); g.arc(58.5, my - 3, 5.5, .1 * Math.PI, .9 * Math.PI); g.arc(69.5, my - 3, 5.5, .1 * Math.PI, .9 * Math.PI); g.stroke(); }
+    else if (m === 'o' || m === 'O') ell(64, my, m === 'O' ? 7.5 : 5, m === 'O' ? 9 : 6, '#5b1b26');
+    else { g.fillStyle = '#5b1b26'; g.beginPath(); g.moveTo(50, my - 7); g.lineTo(78, my - 7); g.arc(64, my - 7, 14, 0, Math.PI); g.closePath(); g.fill(); ell(64, my + 2.5, 6.5, 3.6, '#ff8a9a'); } // 활짝
+  });
+  return FACE_MAT[key] = new T.MeshStandardMaterial({ map: crisp(new T.CanvasTexture(cv)), transparent: true, alphaTest: .35, roughness: .75, polygonOffset: true, polygonOffsetFactor: -2 });
+}
+const randFace = () => ({ e: pick(FACE_EYES), m: pick(FACE_MOUTH), b: Math.random() < .55 ? 1 : 0 });
+const HERO_FACE = { e: 'big', m: 'smile', b: 1 };
+// 표정 바꾸기: 'h' 웃음, 'a' 화남, 's' 깜짝 (dur초 뒤 원래대로)
+function setExpr(p, ex, dur = 2) { if (!p || !p.face) return; p.expr = ex; p.exprT = dur; }
+function faceTick(p, dt) {
+  if (!p.face) return;
+  if (p.exprT > 0 && (p.exprT -= dt) <= 0) p.expr = '';
+  let ex = p.expr || 'n';
+  p.blinkT -= dt; if (p.blinkT < -.13) p.blinkT = 1.5 + Math.random() * 4;
+  if (ex === 'n' && p.blinkT < 0) ex = 'b';
+  if (ex !== p.curEx) { p.curEx = ex; p.face.material = faceMat(p.fv, ex); }
+}
 function person(o = {}) {
   const g = new T.Group(), m = M(o.shirt ?? 0x2e7bd6, { roughness: .8 }), k = M(o.skin ?? 0xf0c8a0, { roughness: .7 }), pm = M(o.pants ?? 0x2b3a67, { roughness: .9 });
   const L = (geo, mt, x, y) => { const p = new T.Group(); p.position.set(x, y, 0); add(geo, mt, 0, 0, 0, p); g.add(p); return p; };
@@ -9,10 +63,12 @@ function person(o = {}) {
   if (o.hair !== undefined) { add(new T.SphereGeometry(.18, 12, 8, 0, TAU, 0, Math.PI / 2), M(o.hair, { roughness: 1 }), 0, 1.65, -.01, g); if (o.long) add(new T.BoxGeometry(.3, .35, .1), M(o.hair), 0, 1.45, -.14, g); }
   if (o.cap) add(new T.CylinderGeometry(.2, .2, .1, 12), M(o.cap), 0, 1.78, 0, g);
   if (o.bag) add(new T.BoxGeometry(.35, .4, .18), M(o.bag), 0, 1.15, -.24, g);
+  const fv = o.face || randFace(), face = new T.Mesh(FACE_GEO, faceMat(fv, 'n')); face.position.set(0, 1.62, 0); g.add(face);
   const s = o.scale || 1; g.scale.setScalar(s);
-  return { g, ph: Math.random() * 6, legs: [L(LEG_G, pm, -.15, .82), L(LEG_G, pm, .15, .82)], arms: [L(ARM_G, k, -.36, 1.44), L(ARM_G, k, .36, 1.44)] };
+  return { g, face, fv, expr: '', exprT: 0, blinkT: Math.random() * 4, curEx: 'n', ph: Math.random() * 6, legs: [L(LEG_G, pm, -.15, .82), L(LEG_G, pm, .15, .82)], arms: [L(ARM_G, k, -.36, 1.44), L(ARM_G, k, .36, 1.44)] };
 }
 function pose(p, sp, dt) {
+  faceTick(p, dt);
   p.ph += sp * dt * 2.4; const a = Math.sin(p.ph) * Math.min(.8, sp * .25);
   p.legs[0].rotation.x = a; p.legs[1].rotation.x = -a; p.arms[0].rotation.x = -a; p.arms[1].rotation.x = a; p.arms[0].rotation.z = p.arms[1].rotation.z = 0;
 }
@@ -82,7 +138,7 @@ function updatePeds(dt) {
     if (n.down > 0) {
       n.down -= dt; const t = 3.2 - n.down, a = t < .35 ? (t / .35) ** 2 * 1.45 : n.down < .5 ? 1.45 * (n.down / .5) : 1.45;
       n.g.rotation.order = 'YXZ'; n.g.rotation.set(a, n.fallDir, 0); n.g.position.set(n.x, 0, n.z); pose(n, 0, dt);
-      if (n.down <= 0) { n.g.rotation.x = 0; n.react = 2; bubble(n, pick(['아이고 허리야… 운전 똑바로 해요!', '보험 처리 하실 거죠?!', '인도는 사람 다니는 길이라고요!'])); }
+      if (n.down <= 0) { n.g.rotation.x = 0; n.react = 2; setExpr(n, 'a', 3.5); bubble(n, pick(['아이고 허리야… 운전 똑바로 해요!', '보험 처리 하실 거죠?!', '인도는 사람 다니는 길이라고요!'])); }
       continue;
     }
     let sp = 0;
@@ -95,8 +151,8 @@ function updatePeds(dt) {
       // 신뢰도에 따라 반응하는 시민
       if (pl.mode === 'walk' && dp < 4 && !n.seen && !n.cop) {
         n.seen = 1; setTimeout(() => n.seen = 0, 40000);
-        if (G.trust >= 60 && Math.random() < .5) { n.react = 2; n.wave = 2; bubble(n, pick(['어? 그 모범 시민이다!', '사인 좀 해 주세요!', '오늘도 신호 지키셨죠?'])); }
-        else if (G.trust < 20 && Math.random() < .5) { n.react = 1.5; bubble(n, pick(['저 사람 범칙금 VIP래…', '(수군수군)', '저기요, 신호 좀…'])); }
+        if (G.trust >= 60 && Math.random() < .5) { n.react = 2; n.wave = 2; setExpr(n, 'h', 2.5); bubble(n, pick(['어? 그 모범 시민이다!', '사인 좀 해 주세요!', '오늘도 신호 지키셨죠?'])); }
+        else if (G.trust < 20 && Math.random() < .5) { n.react = 1.5; setExpr(n, 'a', 2); bubble(n, pick(['저 사람 범칙금 VIP래…', '(수군수군)', '저기요, 신호 좀…'])); }
       }
     }
     n.g.position.set(n.x, 0, n.z); n.g.rotation.y = n.react > 0 ? Math.atan2(pl.x - n.x, pl.z - n.z) : n.h; pose(n, sp, dt);

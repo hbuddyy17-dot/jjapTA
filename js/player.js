@@ -1,7 +1,7 @@
 'use strict';
 // player.js — 주인공, 걷기·달리기·점프·수영, 탑승, 대화창, 상호작용, 카메라
 const chars = CHARS.map((c, i) => {
-  const p = person({ shirt: c.shirt, skin: c.skin, hair: c.hair, pants: c.pants, long: c.long }); sc.add(p.g);
+  const p = person({ shirt: c.shirt, skin: c.skin, hair: c.hair, pants: c.pants, long: c.long, face: HERO_FACE }); sc.add(p.g);
   const veh = makeVeh(c.veh, c.vpos.x, c.vpos.z, c.vpos.h); veh.owner = i;
   return Object.assign(p, { cfg: c, idx: i, x: c.start.x, z: c.start.z, y: 0, vy: 0, h: c.start.h, ch: c.start.h, v: 0, en: 100, fat: 15, full: 70, wt: c.wt, mu: c.mu,
     mode: 'walk', veh, ax: 'z', on: false, jw: 0, lock: 0, sit: 0, an: 0, at: 0, swim: false });

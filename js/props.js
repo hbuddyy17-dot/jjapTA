@@ -84,10 +84,11 @@ function propCollide(vh) {
     if (!n.g.visible || n.down > 0 || Math.abs(n.x - vh.x) > 6 || Math.abs(n.z - vh.z) > 6) continue;
     const h = carHit(vh, n.x, n.z, .3); if (!h) continue;
     if (sp > 2.2) { knockPerson(n, Math.sin(vh.h) * Math.sign(vh.v), Math.cos(vh.h) * Math.sign(vh.v), sp); vh.v *= .5; }
-    else { vh.x += h.px; vh.z += h.pz; vh.v = 0; if (!n.honk || G.tt - n.honk > 3) { n.honk = G.tt; bubble(n, pick(['저기요! 사람 있어요!', '어어, 차 빼요!', '인도로 차가 왜 와요?!'])); } }
+    else { vh.x += h.px; vh.z += h.pz; vh.v = 0; if (!n.honk || G.tt - n.honk > 3) { n.honk = G.tt; setExpr(n, 's', 1.5); bubble(n, pick(['저기요! 사람 있어요!', '어어, 차 빼요!', '인도로 차가 왜 와요?!'])); } }
   }
 }
 function knockPerson(n, dx, dz, speed) {
+  setExpr(n, 's', 3.2);
   const l = Math.hypot(dx, dz) || 1; n.down = 3.2; n.fallDir = Math.atan2(dx / l, dz / l); n.react = 0;
   sfxThud(Math.min(1, speed / 10));
   bubble(n, pick(['으악!', '아야야…', '사람 살려!']));
