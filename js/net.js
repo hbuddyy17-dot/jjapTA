@@ -147,10 +147,11 @@ function netLog(name, text) {
 }
 function netBadge() {
   const e = $('#net'); if (!e) return;
-  if (!NET.room) { e.hidden = true; return; }
+  // NET.state: '' (플랫폼 밖) · 'wait' (연결 시도 중) · 'off' (이 화면은 방에 못 들어감) · 'room' (방 있음)
+  if (!NET.state) { e.hidden = true; return; }
   e.hidden = false;
   const n = [...NET.peers.values()].filter(o => !o.hide).length + 1;
-  e.textContent = NET.on ? (n > 1 ? '접속 ' + n + '명 · 같은 도시' : '접속 1명 · 링크로 친구 초대') : '연결 중…';
+  e.textContent = NET.state === 'wait' ? '멀티 연결 중…' : NET.state === 'off' ? '혼자 플레이 · 멀티 연결 안 됨' : NET.on ? (n > 1 ? '접속 ' + n + '명 · 같은 도시' : '접속 1명 (나만)') : '멀티 재연결 중…';
   e.classList.toggle('live', NET.on && n > 1);
   $('#chatb').hidden = !NET.on;
 }
@@ -161,10 +162,13 @@ function netBlips(g, s) {
 }
 // 폰 「접속자」 앱
 function appNet(b) {
-  if (!NET.room) { b.innerHTML = '<p class="row">이 화면에서는 멀티플레이에 연결할 수 없어요. 혼자 플레이 중이에요.</p>'; return; }
+  const why = '<div class="row"><h4>친구랑 같은 도시에 있으려면</h4><p>멀티플레이 방에는 <b>로그인한 상태로, 게임 주인에게 직접 초대받은 사람</b>만 들어올 수 있어요. 「링크가 있는 누구나」 공개 링크로 들어오면 게임은 되지만 혼자 플레이가 돼요.</p><p>주인: 공유 메뉴에서 친구를 이메일로 초대 → 친구: 그 이메일 계정으로 Claude에 로그인해서 링크 열기</p></div>';
+  if (NET.state === 'wait') { b.innerHTML = '<p class="row">멀티플레이에 연결하는 중이에요…</p>' + why; return; }
+  if (!NET.room) { b.innerHTML = '<p class="row"><b>이 화면은 멀티플레이 방에 들어가지 못했어요.</b> 지금은 혼자 플레이 중이에요.</p>' + why; return; }
   const me = cur();
   const rows = [`<div class="row"><b style="color:${esc(netCol(NET.me || 'me'))}">● ${esc(pl.cfg.name)}</b> (나) · ${esc($('#loc').textContent.split(' · ')[0])}</div>`];
   for (const o of NET.peers.values()) if (!o.hide) rows.push(`<div class="row"><b style="color:${esc(o.col)}">● ${esc(o.name)}</b> · ${Math.round(Math.hypot(o.x - me.x, o.z - me.z))}m · ${o.m === 'drive' ? '운전 중' : o.m === 'bus' ? '버스' : o.m === 'swim' ? '수영 중' : '걷는 중'}${o.star ? ' · <span style="color:#e0457b">수배 ★' + o.star + '</span>' : ''}</div>`);
+  if (NET.peers.size === 0 || [...NET.peers.values()].every(o => o.hide)) rows.push(why);
   b.innerHTML = rows.join('') + '<h4 style="margin:14px 0 6px">한마디 기록</h4>'
     + (NET_LOG.length ? NET_LOG.slice().reverse().map(m => `<div class="post"><b>${esc(m.n)}</b> <small>${esc(m.at)}</small><br>${esc(m.t)}</div>`).join('') : '<p style="color:#6b7080">아직 없어요. 💬 버튼이나 T 키로 한마디!</p>')
     + '<p style="color:#6b7080;font-size:13px;margin-top:12px">다른 플레이어의 위치·탈것·몸짓·한마디가 공유돼요. 임무·돈·시간·교통은 각자 따로예요.</p>';
@@ -193,10 +197,12 @@ addEventListener('keydown', e => {
 // 접속
 async function netInit() {
   if (!window.claude || typeof window.claude.use !== 'function') return;
+  NET.state = 'wait'; netBadge();
   let room = null; try { room = await window.claude.use('room'); } catch (e) { room = null; }
-  if (!room) return;
-  NET.room = room; netBadge();
-  room.onConnection(c => { NET.on = c; netBadge(); }, () => { NET.on = false; NET.room = null; netBadge(); });
+  if (!room) { NET.state = 'off'; netBadge(); return; }
+  NET.room = room; NET.state = 'room'; netBadge();
+  const dead = () => { NET.on = false; NET.room = null; NET.state = 'off'; netBadge(); };
+  room.onConnection(c => { NET.on = c; netBadge(); }, dead);
   room.onPeers(ch => {
     for (const p of ch.peers) if (p.sameTab) NET.me = p.peer;
     for (const p of ch.joined.concat(ch.updated)) {
@@ -213,6 +219,6 @@ async function netInit() {
       netDrop(o); NET.peers.delete(p.peer);
     }
     netBadge();
-  }, () => { NET.on = false; netBadge(); });
+  }, dead);
 }
 netInit();
