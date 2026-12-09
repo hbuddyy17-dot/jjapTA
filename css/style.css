@@ -67,10 +67,10 @@ body.drv #run,body.drv #acb,body.drv #acts,body.drv #jump{display:none}
 body.bus #spd{display:flex}
 body.wlk #stick{width:150px;height:150px;border-radius:50%}body.wlk #knob{left:43px;top:43px}
 body.wlk #act,body.bus #act{width:96px;height:96px;border-radius:50%;right:calc(18px + var(--sr));bottom:calc(36px + var(--sbm))}
-body.wlk #act{right:calc(112px + var(--sr));bottom:calc(104px + var(--sbm))}
+body.wlk #act{width:60px;height:60px;right:calc(130px + var(--sr));bottom:calc(106px + var(--sbm));background:rgba(14,18,30,.82);color:#fff;font-size:11px;line-height:1.1;padding:2px;word-break:keep-all;overflow-wrap:anywhere;overflow:hidden}
 body.drv #act{width:84px;height:44px;border-radius:22px;right:calc(18px + var(--sr));bottom:calc(164px + var(--sbm))}
 #run{width:72px;height:72px;border-radius:50%;right:calc(124px + var(--sr));bottom:calc(24px + var(--sbm))}
-#jump{width:76px;height:76px;border-radius:50%;right:calc(28px + var(--sr));bottom:calc(46px + var(--sbm))}
+#jump{width:96px;height:96px;border-radius:50%;right:calc(18px + var(--sr));bottom:calc(36px + var(--sbm));background:var(--gold);color:#161c30;font-size:14px}
 #acb{width:64px;height:64px;border-radius:50%;right:calc(36px + var(--sr));bottom:calc(146px + var(--sbm))}
 #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .8s;z-index:7}
 #fade.on{opacity:1}
