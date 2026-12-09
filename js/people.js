@@ -1,6 +1,5 @@
 'use strict';
 // people.js — 사람 모델, 보도를 걷는 시민, 조력자·라이벌 NPC, 말풍선, 고양이
-const LEG_G = new T.BoxGeometry(.2, .8, .22).translate(0, -.4, 0), ARM_G = new T.BoxGeometry(.14, .6, .14).translate(0, -.3, 0);
 // ===== 얼굴 =====
 // 동글동글한 만화 얼굴: 큰 까만 눈 + 반짝이, 작은 코·입, 볼터치. 사람마다 눈·입 모양이 다르고, 눈을 깜빡이고, 상황 따라 표정이 바뀜
 // 머리(반지름 .17) 앞쪽에 살짝 큰 구면 조각을 씌우고 투명 캔버스 그림을 입힘
@@ -55,17 +54,61 @@ function faceTick(p, dt) {
   if (ex === 'n' && p.blinkT < 0) ex = 'b';
   if (ex !== p.curEx) { p.curEx = ex; p.face.material = faceMat(p.fv, ex); }
 }
+// ===== 몸 (둥글둥글) =====
+// 몸통은 회전체(빈 모양), 팔다리는 캡슐, 손은 공, 신발은 납작한 공. 부위별로 한 덩어리로 합치고 색은 정점에 칠해서
+// 모든 사람이 재질 하나를 같이 씀 → 그리기 호출이 적음
+const PERSON_M = new T.MeshStandardMaterial({ vertexColors: true, roughness: .78 });
+// cuts: 색이 바뀌는 높이(로컬 y) — 그 자리에 고리를 두 겹 넣어 소매 경계가 번지지 않게 함
+function capsule(r, len, cap = 6, rad = 14, cuts = []) {
+  const pts = [];
+  for (let i = 0; i <= cap; i++) { const a = -Math.PI / 2 + Math.PI / 2 * i / cap; pts.push(new T.Vector2(Math.max(1e-4, r * Math.cos(a)), -len / 2 + r * Math.sin(a))); }
+  for (const y of cuts) pts.push(new T.Vector2(r, y - .003), new T.Vector2(r, y + .003));
+  for (let i = 0; i <= cap; i++) { const a = Math.PI / 2 * i / cap; pts.push(new T.Vector2(Math.max(1e-4, r * Math.cos(a)), len / 2 + r * Math.sin(a))); }
+  return new T.LatheGeometry(pts, rad);
+}
+// 몸통 옆모습: [높이, 반지름] — 엉덩이에서 어깨까지 둥근 콩 모양
+const TORSO_PROFILE = [[.70, 0], [.715, .12], [.75, .19], [.82, .222], [.9, .232], [.92, .233], [.921, .234], [1.05, .24], [1.22, .248], [1.33, .246], [1.41, .222], [1.46, .17], [1.49, .09], [1.5, 0]];
+const WAIST = .92;
+// 여러 도형을 정점 색과 함께 하나로 합침. parts: [geometry, 색 또는 (y) => 색]
+function vgeo(parts) {
+  const P = [], N = [], C = [], c = new T.Color(); let n = 0;
+  for (const [geo, col] of parts) {
+    const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) { c.setHex(typeof col === 'function' ? col(p[i + 1]) : col); C.push(c.r, c.g, c.b); }
+    P.push(p); N.push(g.attributes.normal.array); n += p.length / 3;
+  }
+  const cat = A => { const out = new Float32Array(n * 3); let o = 0; for (const a of A) { out.set(a, o); o += a.length; } return out; };
+  const out = new T.BufferGeometry();
+  out.setAttribute('position', new T.BufferAttribute(cat(P), 3)); out.setAttribute('normal', new T.BufferAttribute(cat(N), 3)); out.setAttribute('color', new T.BufferAttribute(new Float32Array(C), 3));
+  out.computeBoundingSphere(); return out;
+}
+const SHOES = [0x2a2a30, 0x3b2a20, 0xf2f2f2, 0x7a2a2a];
 function person(o = {}) {
-  const g = new T.Group(), m = M(o.shirt ?? 0x2e7bd6, { roughness: .8 }), k = M(o.skin ?? 0xf0c8a0, { roughness: .7 }), pm = M(o.pants ?? 0x2b3a67, { roughness: .9 });
-  const L = (geo, mt, x, y) => { const p = new T.Group(); p.position.set(x, y, 0); add(geo, mt, 0, 0, 0, p); g.add(p); return p; };
-  add(new T.BoxGeometry(.55, .65, .3), m, 0, 1.15, 0, g);
-  add(new T.SphereGeometry(.17, 12, 10), k, 0, 1.62, 0, g);
-  if (o.hair !== undefined) { add(new T.SphereGeometry(.18, 12, 8, 0, TAU, 0, Math.PI / 2), M(o.hair, { roughness: 1 }), 0, 1.65, -.01, g); if (o.long) add(new T.BoxGeometry(.3, .35, .1), M(o.hair), 0, 1.45, -.14, g); }
-  if (o.cap) add(new T.CylinderGeometry(.2, .2, .1, 12), M(o.cap), 0, 1.78, 0, g);
-  if (o.bag) add(new T.BoxGeometry(.35, .4, .18), M(o.bag), 0, 1.15, -.24, g);
-  const fv = o.face || randFace(), face = new T.Mesh(FACE_GEO, faceMat(fv, 'n')); face.position.set(0, 1.62, 0); g.add(face);
+  const g = new T.Group(), shirt = o.shirt ?? 0x2e7bd6, skin = o.skin ?? 0xf0c8a0, pants = o.pants ?? 0x2b3a67, shoe = o.shoe ?? pick(SHOES);
+  const mesh = (geo, parent, x = 0, y = 0, z = 0) => { const m = new T.Mesh(geo, PERSON_M); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+  // 몸통 (+가방)
+  const torso = new T.LatheGeometry(TORSO_PROFILE.map(([y, r]) => new T.Vector2(Math.max(1e-4, r), y)), 18); torso.scale(1, 1, .7);
+  const tp = [[torso, y => y < WAIST ? pants : shirt]];
+  if (o.bag) tp.push([new T.BoxGeometry(.34, .4, .16).translate(0, 1.13, -.2), o.bag]);
+  mesh(vgeo(tp), g);
+  // 머리 (+머리카락·모자) — 머리 묶음은 살짝 크게 해서 귀여운 비율
+  const head = new T.Group(); head.position.set(0, 1.62, 0); head.scale.setScalar(1.15); g.add(head);
+  const hp = [[new T.SphereGeometry(.17, 18, 14), skin]];
+  if (o.hair !== undefined) {
+    hp.push([new T.SphereGeometry(.182, 18, 10, 0, TAU, 0, Math.PI / 2).translate(0, .03, -.012), o.hair]);
+    if (o.long) hp.push([capsule(.1, .16, 5, 12).scale(1.25, 1, .7).translate(0, -.1, -.11), o.hair]);
+  }
+  if (o.cap) { hp.push([new T.CylinderGeometry(.19, .195, .1, 18).translate(0, .14, 0), o.cap]); hp.push([new T.CylinderGeometry(.13, .13, .02, 14, 1, false, -Math.PI / 2, Math.PI).scale(1, 1, 1.3).translate(0, .1, .14), o.cap]); }
+  mesh(vgeo(hp), head);
+  const fv = o.face || randFace(), face = new T.Mesh(FACE_GEO, faceMat(fv, 'n')); head.add(face);
+  // 팔: 어깨에서 늘어진 캡슐(위쪽은 소매) + 손
+  const armG = vgeo([[capsule(.07, .46, 6, 14, [.08]).translate(0, -.24, 0), y => y > -.16 ? shirt : skin], [new T.SphereGeometry(.078, 12, 10).translate(0, -.53, 0), skin]]);
+  // 다리: 캡슐(바지) + 신발(앞으로 긴 납작한 공)
+  const legG = vgeo([[capsule(.095, .5).translate(0, -.32, 0), pants], [new T.SphereGeometry(.1, 14, 10).scale(1.05, .55, 1.6).translate(0, -.7, .05), shoe]]);
+  const limb = (geo, x, y) => { const p = new T.Group(); p.position.set(x, y, 0); mesh(geo, p); g.add(p); return p; };
   const s = o.scale || 1; g.scale.setScalar(s);
-  return { g, face, fv, expr: '', exprT: 0, blinkT: Math.random() * 4, curEx: 'n', ph: Math.random() * 6, legs: [L(LEG_G, pm, -.15, .82), L(LEG_G, pm, .15, .82)], arms: [L(ARM_G, k, -.36, 1.44), L(ARM_G, k, .36, 1.44)] };
+  return { g, face, fv, expr: '', exprT: 0, blinkT: Math.random() * 4, curEx: 'n', ph: Math.random() * 6,
+    legs: [limb(legG, -.12, .78), limb(legG, .12, .78)], arms: [limb(armG, -.31, 1.37), limb(armG, .31, 1.37)] };
 }
 function pose(p, sp, dt) {
   faceTick(p, dt);
