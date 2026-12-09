@@ -220,7 +220,8 @@ function gridRoute(from, to, drive) {
         // 출발: 지점 → 노드 방향으로 가도 되나 / 도착: 노드 → 지점 방향으로 가도 되나
         if (drive) { const pd = start ? d : [-d[0], -d[1]]; const r = onV ? roadOf('x', kx) : roadOf('z', kz); if (r && r.type === 'oneway' && (pd[0] || pd[1]) !== r.dir) continue; }
         let c = Math.abs(RC(kk) - a);
-        if (start && drive && from.h !== undefined) { const f = [Math.sin(from.h), Math.cos(from.h)]; if (f[0] * d[0] + f[1] * d[1] < -.5) c += 150; // 뒤쪽 노드는 유턴이 필요하니 웬만하면 피함 }
+        // 뒤쪽 노드는 유턴이 필요하니 웬만하면 피함
+        if (start && drive && from.h !== undefined) { const f = [Math.sin(from.h), Math.cos(from.h)]; if (f[0] * d[0] + f[1] * d[1] < -.5) c += 150; }
         out.push({ n, c });
       }
       return out;
