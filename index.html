@@ -4,21 +4,13 @@
 <meta name="claude:search" content="클린 시티는 법규를 지킬수록 보상받는 3D 오픈월드 코미디 게임 프로토타입이다. 주인공 한 명으로 걷고 운전하고, 치킨 배달·택시·주차 시험 같은 일감과 1막 스토리 임무를 진행한다. 목격자가 있을 때만 단속되는 경찰 추격, 시민톡 폰 앱, 라디오 3채널, 낮밤과 비가 있는 다섯 구역의 도시. 합법 버전 오픈월드 운전 게임.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=20261209i">
+<link rel="stylesheet" href="css/style.css?v=20261210a">
 </head><body class="wlk">
 <!-- HUD -->
-<div class="p" id="trust">
-  <div id="who"></div>
-  <div id="net" hidden></div>
-  <div id="ts"></div><div id="tn"></div><div id="bar"><div id="tb"></div></div>
-  <div id="mo"></div>
-  <div id="eb"><div id="ef"></div></div>
-  <div id="want" hidden></div>
-</div>
-<div class="p" id="mis"><b id="m1"></b><div id="m2"></div></div>
-<div id="mmw"><canvas id="mm" width="240" height="240"></canvas></div>
-<div id="loc"></div>
-<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="chatb" aria-label="한마디 하기" hidden>💬</button><span class="plat"><claude-people></claude-people><claude-share></claude-share></span></div>
+<div id="radar"><div id="mmw"><canvas id="mm" width="240" height="240"></canvas></div><div class="hb"><i id="tb"></i></div><div class="hb"><i id="ef"></i></div><div id="loc"></div></div>
+<div id="stat"><div id="mo"></div><div id="want" hidden></div><div id="tn"></div><div id="net" hidden></div>
+<div id="topb"><button class="ab sm" id="ph" aria-label="폰 열기">폰</button><button class="ab sm" id="chatb" aria-label="한마디 하기" hidden>채팅</button><span class="plat"><claude-people></claude-people><claude-share></claude-share></span></div></div>
+<div id="mis"><b id="m1"></b><div id="m2"></div></div>
 <div class="p" id="spd"><div><span id="kmh">0</span> <small>km/h</small></div><div id="lim">50</div><div id="fe"></div></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="sub" aria-live="polite"></div>
@@ -47,8 +39,7 @@
 <div id="ov"><div>
   <h1>클린 시티</h1>
   <p class="tag">착하게 살면 돈이 되는 도시</p>
-  <div id="ovinfo"><p>걷고, 운전하고, 배달하고, 신호를 지키세요. 목격자가 있으면 단속, 경찰이 보면 칭찬 스티커.</p>
-  <p class="keys">스틱 = 이동 · 화면 드래그 = 시점 · 노란 버튼 = 상호작용<br>키보드: WASD 이동, E 상호작용, Shift 달리기, 스페이스 점프/브레이크, P 폰, R 라디오, Q 후진 기어</p></div>
+  <dl id="ovinfo" class="keys"><dt>이동</dt><dd>왼쪽 스틱 · WASD</dd><dt>시점</dt><dd>화면 드래그</dd><dt>상호작용</dt><dd>버튼 · E</dd><dt>달리기 · 점프</dt><dd>Shift · 스페이스</dd><dt>폰 · 라디오</dt><dd>P · R</dd><dt>후진 기어</dt><dd>Q</dd></dl>
   <div id="ovb"><button id="go">새로 시작</button><button id="cont" class="ghost" hidden>이어하기</button></div>
   <form id="names" hidden>
     <p>주인공의 이름을 정해 주세요 (최대 8글자)</p>
@@ -61,24 +52,24 @@
 
 <script>window.addEventListener('error',e=>{const m=document.getElementById('ovmsg');if(!m||m.dataset.err)return;m.dataset.err=1;m.textContent='오류가 났어요 ('+String(e.filename||'').split('/').pop().split('?')[0]+'): '+(e.message||'')+' — 새로고침(↻)해 주세요. 계속되면 이 화면을 캡처해 알려주세요.'});</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="js/vendor/three-post.js?v=20261209i"></script>
+<script src="js/vendor/three-post.js?v=20261210a"></script>
 <script>if(!window.THREE)document.getElementById('ovmsg').textContent='3D 엔진을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'</script>
-<script src="js/config.js?v=20261209i"></script>
-<script src="js/core.js?v=20261209i"></script>
-<script src="js/world.js?v=20261209i"></script>
-<script src="js/fx.js?v=20261209i"></script>
-<script src="js/vehicles.js?v=20261209i"></script>
-<script src="js/traffic.js?v=20261209i"></script>
-<script src="js/roads.js?v=20261209i"></script>
-<script src="js/people.js?v=20261209i"></script>
-<script src="js/props.js?v=20261209i"></script>
-<script src="js/player.js?v=20261209i"></script>
-<script src="js/police.js?v=20261209i"></script>
-<script src="js/audio.js?v=20261209i"></script>
-<script src="js/missions.js?v=20261209i"></script>
-<script src="js/jobs.js?v=20261209i"></script>
-<script src="js/phone.js?v=20261209i"></script>
-<script src="js/hud.js?v=20261209i"></script>
-<script src="js/main.js?v=20261209i"></script>
-<script src="js/net.js?v=20261209i"></script>
+<script src="js/config.js?v=20261210a"></script>
+<script src="js/core.js?v=20261210a"></script>
+<script src="js/world.js?v=20261210a"></script>
+<script src="js/fx.js?v=20261210a"></script>
+<script src="js/vehicles.js?v=20261210a"></script>
+<script src="js/traffic.js?v=20261210a"></script>
+<script src="js/roads.js?v=20261210a"></script>
+<script src="js/people.js?v=20261210a"></script>
+<script src="js/props.js?v=20261210a"></script>
+<script src="js/player.js?v=20261210a"></script>
+<script src="js/police.js?v=20261210a"></script>
+<script src="js/audio.js?v=20261210a"></script>
+<script src="js/missions.js?v=20261210a"></script>
+<script src="js/jobs.js?v=20261210a"></script>
+<script src="js/phone.js?v=20261210a"></script>
+<script src="js/hud.js?v=20261210a"></script>
+<script src="js/main.js?v=20261210a"></script>
+<script src="js/net.js?v=20261210a"></script>
 </body></html>

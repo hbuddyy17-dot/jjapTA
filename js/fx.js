@@ -124,7 +124,7 @@ function fxUpdate(dt) {
     FX.fps.push(dt); FX.fpsT += dt;
     if (FX.fpsT > 8) {
       const avg = FX.fps.length / FX.fpsT; FX.fps = []; FX.fpsT = 0;
-      if (avg < 30) { FX.warned = true; G.set.q = 1; applyQuality(); toast('화면이 버벅여서 고화질 효과를 껐어요 (폰 → 설정 → 그래픽에서 다시 켤 수 있어요)'); }
+      if (avg < 30) { FX.warned = true; G.set.q = 1; applyQuality(); toast('화면이 끊겨서 그래픽을 한 단계 낮췄어요'); }
       else FX.warned = true;
     }
   }

@@ -100,7 +100,7 @@ function walkStep(dt, c, active) {
   const gy = onPier(c.x, c.z) ? .6 : swim ? -1 : 0;
   if ((K.Space || jumpB) && c.y <= gy + .01 && !swim && !dlg) { c.vy = 5.4; jumpB = 0; }
   c.vy -= 16 * dt; c.y += c.vy * dt; if (c.y < gy) { c.y = swim ? lerp(c.y, gy, .2) : gy; c.vy = 0; }
-  if (swim !== c.swim) { c.swim = swim; if (swim) toast('풍덩! 수영 중 (달리기 = 빠른 수영, 체력 소모)'); }
+  if (swim !== c.swim) { c.swim = swim; if (swim) toast('풍덩!'); }
   // 건물 블록 충돌
   const bi = Math.round(c.x / P), bj = Math.round(c.z / P);
   if (Math.abs(bi) <= 2 && Math.abs(bj) <= 2) { const dx = c.x - bi * P, dz = c.z - bj * P, r = 27.4; if (Math.abs(dx) < r && Math.abs(dz) < r) { const px = r - Math.abs(dx), pz = r - Math.abs(dz); if (px < pz) c.x += Math.sign(dx || 1) * px; else c.z += Math.sign(dz || 1) * pz; } }

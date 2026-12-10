@@ -68,13 +68,6 @@ const MISSIONS = [
       { if: c => !c.honest, say: [['구만수', '(전화) 오~ 빠른데? 돈은 보냈어. 우리 앞으로 자주 보자고.'], ['@', '(…뭔가 찜찜하다)']], done: () => { pay(60000); addT(-5); post('rumor'); } },
     ] },
 ];
-// 아직 비어 있는 다음 장 (기획서 2·3막 자리)
-const MISSIONS_TBD = [
-  { act: 2, title: '택시 기사의 하루', sub: '정비소 운영 해금 예정' },
-  { act: 2, title: '라이벌의 유혹 2', sub: '"이건 합법이야?" 선택 이벤트' },
-  { act: 3, title: '정정당당한 최종 승부', sub: '정직 엔딩 분기' },
-];
-
 const MS = { cur: null };
 const misAvail = m => !G.done[m.id] && (m.req || []).every(r => G.done[r]);
 const giverMission = gid => MISSIONS.find(m => m.giver === gid && misAvail(m));
@@ -82,7 +75,7 @@ function misStart(m) {
   if (MS.cur) return;
   if (m.char && m.char !== pl.cfg.id) return toast(josa(CHARS.find(c => c.id === m.char).name, '으로') + ' 진행하는 임무예요', 'bad');
   if (PUR.lv) return toast('단속부터 해결하세요!', 'bad');
-  MS.cur = { m, i: -1, ctx: {}, timer: 0, st: null }; banner(m.act + '막 · ' + m.title, m.sub, '', 3.2); nextStep();
+  MS.cur = { m, i: -1, ctx: {}, timer: 0, st: null }; banner(m.title, m.sub, '', 2.6); nextStep();
 }
 function nextStep() {
   const c = MS.cur; if (!c) return;

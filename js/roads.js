@@ -178,9 +178,9 @@ function roadRules(dt, vh, inI, onR) {
       RR.key = key;
       if (r && G.tt - (RR.seen[key] || -99) > 90) {
         RR.seen[key] = G.tt;
-        if (r.type === 'oneway') toast('일방통행 · ' + r.name + ' — ' + r.to + '으로만 가요');
-        else toast('중앙분리대 대로 · ' + r.name + ' — 유턴은 유턴 구역에서만');
-        if (!G.flags['tip_' + r.type]) { G.flags['tip_' + r.type] = 1; subtitle('도움말', r.type === 'oneway' ? '일방통행 도로예요. 바닥 화살표 방향으로만 달려요. 두 차선 모두 같은 방향이라 반대로 가면 역주행!' : '가운데 분리대는 넘을 수 없어요. 파란 「유턴」 표지판이 있는 틈에서만 돌아갈 수 있어요.', 8); }
+        if (r.type === 'oneway') toast(r.name + ': ' + r.to + '으로 가는 일방통행');
+        else toast(r.name + ': 유턴은 유턴 구역에서만');
+        if (!G.flags['tip_' + r.type]) { G.flags['tip_' + r.type] = 1; subtitle('도움말', r.type === 'oneway' ? '바닥 화살표 방향으로만 달리세요. 반대로 가면 역주행이에요.' : '분리대는 못 넘어요. 파란 유턴 표지판이 있는 틈에서만 돌 수 있어요.', 8); }
       }
     }
   }
@@ -196,7 +196,7 @@ function roadRules(dt, vh, inI, onR) {
     const t = RR.turn, d2 = cardOf(vh.h), rule = ixRule(t.n); RR.turn = null;
     if (isLeftTurn(t.d, d2) && !PUR.lv) {
       if (rule === 'noleft') violation('noleft', vh.x, vh.z, true);
-      else if (rule === 'unprot') { if (t.bad) violation('yield', vh.x, vh.z, true); else { addT(.5); toast('비보호 좌회전 깔끔! 맞은편 확인 굿', 'ok'); } }
+      else if (rule === 'unprot') { if (t.bad) violation('yield', vh.x, vh.z, true); else { addT(.5); toast('비보호 좌회전 깔끔하게 성공', 'ok'); } }
     }
   }
   // 유턴 판정: 진행 방향이 정반대로 바뀌면 (중간에 12m 미만으로 옆을 본 건 회전 중으로 봄)

@@ -75,7 +75,7 @@ function updateTime(dt) {
   G.clock += dt * CFG.minPerSec;
   if ((G.wxNext -= dt) <= 0) {
     G.wxNext = rnd(150, 300); const was = G.wx; G.wx = Math.random() < .28 ? 'rain' : 'clear';
-    if (G.wx === 'rain' && was !== 'rain') { toast('비가 오기 시작했어요. 빗길 조심! (택시 호출 폭증)'); post('rain'); }
+    if (G.wx === 'rain' && was !== 'rain') { toast('비가 와요. 택시 손님이 늘어납니다'); post('rain'); }
   }
   G.rain += ((G.wx === 'rain' ? 1 : 0) - G.rain) * Math.min(1, dt * .15);
   // 월요일 09:00 운영비 정산

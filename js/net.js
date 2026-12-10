@@ -179,9 +179,10 @@ function netBadge() {
   const e = $('#net'); if (!e) return;
   // NET.state: '' (플랫폼 밖) · 'wait' (연결 시도 중) · 'off' (이 화면은 방에 못 들어감) · 'room' (방 있음)
   if (!NET.state) { e.hidden = true; return; }
-  e.hidden = false;
   const n = [...NET.peers.values()].filter(o => !o.hide).length + 1;
-  e.textContent = NET.state === 'wait' ? '멀티 연결 중…' : NET.state === 'off' ? '혼자 플레이 · 멀티 연결 안 됨' : NET.on ? (n > 1 ? '접속 ' + n + '명 · 같은 도시' : '접속 1명 (나만)') + (NET.kind === 'p2p' ? ' · 방 ' + (NET.roomName || '') : '') : '멀티 재연결 중…';
+  // 혼자일 땐 아무것도 안 띄움. 같이 있거나 연결이 끊겼을 때만 표시
+  const tx = NET.state === 'wait' ? '' : NET.state === 'off' ? '' : NET.on ? (n > 1 ? n + '명 접속' : '') : '다시 연결하는 중';
+  e.textContent = tx; e.hidden = !tx;
   e.classList.toggle('live', NET.on && n > 1);
   $('#chatb').hidden = !NET.on;
 }
@@ -202,7 +203,7 @@ function appNet(b) {
   for (const o of NET.peers.values()) if (!o.hide) rows.push(`<div class="row"><b style="color:${esc(o.col)}">● ${esc(o.name)}</b> · ${Math.round(Math.hypot(o.x - me.x, o.z - me.z))}m · ${o.m === 'drive' ? '운전 중' : o.m === 'bus' ? '버스' : o.m === 'swim' ? '수영 중' : '걷는 중'}${o.star ? ' · <span style="color:#e0457b">수배 ★' + o.star + '</span>' : ''}${NET.web ? ' · <small>' + (NET.web.via(o.id).includes('p2p') ? '직접 연결' : '서버 경유') + '</small>' : ''}</div>`);
   if (NET.kind === 'p2p' || NET.peers.size === 0 || [...NET.peers.values()].every(o => o.hide)) rows.push(why);
   b.innerHTML = rows.join('') + '<h4 style="margin:14px 0 6px">한마디 기록</h4>'
-    + (NET_LOG.length ? NET_LOG.slice().reverse().map(m => `<div class="post"><b>${esc(m.n)}</b> <small>${esc(m.at)}</small><br>${esc(m.t)}</div>`).join('') : '<p style="color:#6b7080">아직 없어요. 💬 버튼이나 T 키로 한마디!</p>')
+    + (NET_LOG.length ? NET_LOG.slice().reverse().map(m => `<div class="post"><b>${esc(m.n)}</b> <small>${esc(m.at)}</small><br>${esc(m.t)}</div>`).join('') : '<p style="color:#6b7080">아직 없어요. 채팅 버튼이나 T 키로 한마디 남겨 보세요.</p>')
     + '<p style="color:#6b7080;font-size:13px;margin-top:12px">다른 플레이어의 위치·탈것·몸짓·한마디가 공유돼요. 임무·돈·시간·교통은 각자 따로예요.</p>';
 }
 

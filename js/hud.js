@@ -96,24 +96,23 @@ function updateHUD(dt) {
   $('#fe').textContent = pl.mode === 'bus' ? '버스 탑승 중' : '연료 ' + Math.round(vh.fuel) + '%\n엔진 ' + Math.round(vh.eng) + '%';
   if ((hudT -= dt) > 0) return; hudT = .2;
   const l = Math.min(4, Math.floor(G.trust / 20));
-  $('#who').innerHTML = '<b>' + esc(pl.cfg.name) + '</b> · ' + esc(pl.mode === 'drive' ? pl.veh.sp.name : pl.swim ? '수영 중' : '도보');
-  $('#ts').textContent = '★'.repeat(l + 1) + '☆'.repeat(4 - l);
-  $('#tn').textContent = TRUST_NAMES[l] + ' · 신뢰도 ' + Math.round(G.trust);
-  $('#tb').style.width = (l === 4 ? 100 : (G.trust % 20) * 5) + '%';
-  $('#mo').textContent = won(G.money) + ' · 스티커 ' + G.stickers;
-  const w = $('#want'); w.hidden = !PUR.lv; if (PUR.lv) w.textContent = '단속 ' + '■'.repeat(PUR.lv) + '□'.repeat(5 - PUR.lv) + ' · ' + PUR.reason;
+  $('#tn').textContent = TRUST_NAMES[l];
+  $('#tb').style.width = clamp(G.trust, 0, 100) + '%';
+  $('#mo').textContent = won(G.money);
+  const w = $('#want'); w.hidden = !PUR.lv;
+  if (PUR.lv) { const k = PUR.lv + '|' + PUR.reason; if (w.dataset.k !== k) { w.dataset.k = k; w.innerHTML = '<i>' + '★'.repeat(5 - PUR.lv) + '</i>' + '★'.repeat(PUR.lv) + '<small>' + esc(PUR.reason) + '</small>'; } w.classList.toggle('fl', PUR.lv >= 3); }
   // 임무 문구
   const o = objText(), c = MS.cur;
   let m1 = '', m2 = '';
-  if (o) { m1 = o; const tg = misTarget(); m2 = [c.timer > 0 ? fmtT(c.timer) : '', tg ? Math.round(Math.hypot(tg.x - cur().x, tg.z - cur().z)) + 'm' : ''].filter(Boolean).join(' · '); }
+  if (o) { m1 = o; const tg = misTarget(); m2 = [c.timer > 0 ? fmtT(c.timer) : '', tg ? Math.round(Math.hypot(tg.x - cur().x, tg.z - cur().z)) + 'm' : ''].filter(Boolean).join('   '); }
   else if (EV.cur) { m1 = EV.cur.k === 'lost' ? (EV.cur.st ? '아이를 부모에게 데려다주기' : '울고 있는 아이에게 말 걸기') : '소매치기 붙잡기 (걸어서 따라잡기)'; if (EV.cur.t) m2 = fmtT(EV.cur.t); }
-  else if (JOB.s) { m1 = '치킨 배달 중'; m2 = fmtT(Math.max(0, JOB.tl)) + ' · ' + Math.round(Math.hypot(JOB.b.x - cur().x, JOB.b.z - cur().z)) + 'm · 손님에게 말 걸기'; }
-  else if (TAXI.on) { m1 = TAXI.fare ? '승객을 목적지로' : TAXI.pax ? '손 흔드는 승객 태우기 (옆에 정차)' : '택시 근무 중 · 호출 대기'; }
+  else if (JOB.s) { m1 = '손님에게 치킨 전달하기'; m2 = fmtT(Math.max(0, JOB.tl)) + '   ' + Math.round(Math.hypot(JOB.b.x - cur().x, JOB.b.z - cur().z)) + 'm'; }
+  else if (TAXI.on) { m1 = TAXI.fare ? '승객을 목적지로' : TAXI.pax ? '손 흔드는 승객 옆에 차 세우기' : '택시 호출 기다리는 중'; }
   else if (CH.on) { m1 = '주차 챌린지'; m2 = fmtT(CH.tl); }
   $('#m1').textContent = m1; $('#m2').textContent = m2; $('#mis').style.display = m1 ? '' : 'none';
   // 위치·시간·날씨
   const d = DIST[distKey(blockOf(cur().x), blockOf(cur().z))];
-  $('#loc').textContent = (cur().z > 192 ? '항구 해변' : d.name) + ' · ' + clockStr() + (G.rain > .3 ? ' · 비' : '');
+  $('#loc').textContent = (cur().z > 192 ? '항구 해변' : d.name) + '  ' + clockStr();
   $('#ph').textContent = G.unread ? '폰 ' + G.unread : '폰';
 }
 const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };

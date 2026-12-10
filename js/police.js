@@ -24,9 +24,9 @@ function violation(kind, x, z, atIX) {
     addT(V.trust); pay(-fine); toast('삐빅! 경찰: ' + V.name + ' 범칙금 ' + won(fine), 'cop'); if (w.cop.g) bubble(w.cop, '거기 서세요! ' + V.name + '!');
     post(kind); return;
   }
-  if (w.cctv) { G.prof.seen++; addT(V.trust * .6); pay(-fine); toast('찰칵! 무인 단속 카메라 · ' + V.name + ' 과태료 ' + won(fine), 'bad'); return; }
+  if (w.cctv) { G.prof.seen++; addT(V.trust * .6); pay(-fine); toast('찰칵! 무인 카메라에 찍혔어요. ' + V.name + ' 과태료 ' + won(fine), 'bad'); return; }
   if (w.cit) { G.prof.seen++; addT(V.trust * .4); toast(V.name + '… 시민 ' + w.cit + '명이 목격, 시민톡에 올라갔어요', 'bad'); post(kind, { lim: curLimit() }); return; }
-  G.prof.unseen++; addT(V.trust * .1); toast('아무도 못 봤지만… 양심이 찔려요 (' + V.name + ')');
+  G.prof.unseen++; addT(V.trust * .1); toast(V.name + '. 아무도 못 봤지만 양심이 찔려요');
 }
 
 // ===== 단속(추격) =====
