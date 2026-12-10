@@ -21,7 +21,7 @@ const DIFF = {
 
 // 주인공 (자리표시 설정 — 이름·역할은 자유롭게 바꾸세요)
 const CHARS = [
-  { id: 'doyun', name: '도윤', role: '정비소를 물려받은 청년', shirt: 0x2e7bd6, skin: 0xf0c8a0, hair: 0x1d1a18, pants: 0x2b3a67,
+  { id: 'doyun', name: '도윤', role: '정비소를 물려받은 청년', shirt: 0x2e7bd6, skin: 0xf8c93a, hair: 0x1d1a18, pants: 0x2f7d3a,
     wt: 72, mu: 10, veh: 'compact', start: { x: 28.8, z: -94, h: 0 }, vpos: { x: 33.5, z: -96, h: 0 } },
 ];
 

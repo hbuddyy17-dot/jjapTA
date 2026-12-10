@@ -110,7 +110,7 @@ function walkStep(dt, c, active) {
   // 그리기·몸짓
   c.g.position.set(c.x, c.y, c.z); c.g.rotation.y = c.h; c.g.visible = true; pose(c, c.y > gy + .05 ? 0 : c.v, dt);
   if (swim) { const a = G.tt * 5; c.arms[0].rotation.x = Math.sin(a) * 2.5; c.arms[1].rotation.x = Math.sin(a + Math.PI) * 2.5; }
-  if (c.sit > 0) { c.sit -= dt; c.legs[0].rotation.x = c.legs[1].rotation.x = -1.5; c.g.position.y = -.28; }
+  if (c.sit > 0) { c.sit -= dt; c.legs[0].rotation.x = c.legs[1].rotation.x = -1.5; c.g.position.y = -.12; }
   else if (c.at > 0) {
     c.at -= dt; const t = c.at, A = c.arms, a = c.an;
     if (a === 'wave') A[1].rotation.z = 2.7 + Math.sin(t * 12) * .3;

@@ -48,7 +48,9 @@ function netBody(o, c) {
   if (o.body === c && o.p) return;
   if (o.p) sc.remove(o.p.g);
   const L = CHARS[c] || CHARS[0];
-  o.p = person({ shirt: parseInt(o.col.slice(1), 16), skin: L.skin, hair: L.hair, pants: L.pants, long: L.long, face: HERO_FACE }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
+  // 다른 플레이어는 색 이름표에 맞춰 피부색도 사람마다 다르게
+  const sk = SKINS[[...o.col].reduce((a, ch) => a + ch.charCodeAt(0), 0) % SKINS.length];
+  o.p = person({ shirt: parseInt(o.col.slice(1), 16), skin: sk, sash: 0x2f3570, hair: L.hair, pants: L.pants, long: L.long, face: HERO_FACE }); o.p.g.userData.dyn = 1; sc.add(o.p.g); o.body = c;
 }
 function netVeh(o, type) {
   if (!VEH[type] || type === 'bus' || type === 'police') return null;
